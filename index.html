@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f172a">
+  <title>Meu Timer de Treino</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg-idle: #0f172a;
+      --bg-prep: #d97706;
+      --bg-work: #059669;
+      --bg-rest: #2563eb;
+      --bg-done: #4f46e5;
+      --card: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-idle);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px;
+      transition: background-color 0.4s ease;
+    }
+
+    body.prep { background-color: var(--bg-prep); }
+    body.work { background-color: var(--bg-work); }
+    body.rest { background-color: var(--bg-rest); }
+    body.done { background-color: var(--bg-done); }
+
+    header {
+      text-align: center;
+      padding-top: 6px;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      opacity: 0.9;
+    }
+
+    .status-badge {
+      font-size: 0.8rem;
+      opacity: 0.8;
+      margin-top: 3px;
+    }
+
+    /* Ecrã do Temporizador */
+    .timer-display {
+      text-align: center;
+      margin: auto 0;
+      padding: 10px 0;
+    }
+
+    .phase-label {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+
+    .next-label {
+      font-size: 1rem;
+      font-weight: 600;
+      opacity: 0.85;
+      min-height: 1.4em;
+      margin-bottom: 4px;
+    }
+
+    .time-left {
+      font-size: 6rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      margin: 8px 0;
+    }
+
+    .round-info {
+      font-size: 1.25rem;
+      font-weight: 600;
+      opacity: 0.9;
+      margin-top: 8px;
+    }
+
+    /* Controlos */
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 16px 22px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #0f172a;
+      background: #f8fafc;
+      transition: transform 0.1s;
+    }
+
+    button:active { transform: scale(0.96); }
+    button.secondary {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+    button.small-btn {
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      border-radius: 10px;
+    }
+
+    /* Seletor de Modo */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .mode-tab {
+      background: transparent;
+      color: rgba(255, 255, 255, 0.75);
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+
+    .mode-tab.active {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Painel de Configuração */
+    .panel {
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      max-height: 48vh;
+      overflow-y: auto;
+    }
+
+    .grid-inputs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .grid-inputs.three-cols {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 0.78rem;
+      opacity: 0.85;
+      margin-bottom: 4px;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 9px;
+      border-radius: 10px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+    }
+
+    /* Lista de Exercícios do Circuito */
+    .exercise-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .exercise-row {
+      display: grid;
+      grid-template-columns: 1fr 74px 36px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .exercise-row input[type="text"] {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+    }
+
+    .exercise-row input[type="number"] {
+      width: 100%;
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+    }
+
+    .remove-btn {
+      background: rgba(239, 68, 68, 0.85);
+      color: #fff;
+      padding: 9px 0;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .circuit-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .presets {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-top: 12px;
+    }
+
+    .preset-chip {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preset-chip span.del-chip {
+      opacity: 0.75;
+      font-weight: 800;
+      padding-left: 4px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>TIMER DE TREINO</h1>
+    <div class="status-badge" id="wakeStatus">Ecrã: normal</div>
+  </header>
+
+  <main class="timer-display">
+    <div class="phase-label" id="phaseLabel">PRONTO</div>
+    <div class="next-label" id="nextLabel"></div>
+    <div class="time-left" id="timeLeft">00:40</div>
+    <div class="round-info" id="roundInfo">Ronda 1 / 8</div>
+  </main>
+
+  <section id="setupPanel" class="panel">
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabSimple" onclick="switchMode('simple')">Rondas Simples</button>
+      <button class="mode-tab" id="tabCircuit" onclick="switchMode('circuit')">Circuito</button>
+    </div>
+
+    <!-- MODO SIMPLES -->
+    <div id="simpleConfig">
+      <div class="grid-inputs">
+        <div class="input-group">
+          <label>Preparação (seg)</label>
+          <input type="number" id="prepInput" value="5" min="0">
+        </div>
+        <div class="input-group">
+          <label>Treino (seg)</label>
+          <input type="number" id="workInput" value="40" min="1">
+        </div>
+        <div class="input-group">
+          <label>Descanso (seg)</label>
+          <input type="number" id="restInput" value="20" min="0">
+        </div>
+        <div class="input-group">
+          <label>Rondas</label>
+          <input type="number" id="roundsInput" value="8" min="1">
+        </div>
+      </div>
+
+      <div class="presets">
+        <button class="preset-chip" onclick="applySimplePreset(5, 60, 30, 3)">Prancha (60/30 x3)</button>
+        <button class="preset-chip" onclick="applySimplePreset(10, 20, 10, 8)">Tabata (20/10 x8)</button>
+        <button class="preset-chip" onclick="applySimplePreset(5, 40, 20, 8)">HIIT (40/20 x8)</button>
+        <button class="preset-chip" onclick="saveCurrentWorkout()">+ Guardar</button>
+      </div>
+    </div>
+
+    <!-- MODO CIRCUITO -->
+    <div id="circuitConfig" class="hidden">
+      <div class="grid-inputs three-cols">
+        <div class="input-group">
+          <label>Prep (seg)</label>
+          <input type="number" id="cPrepInput" value="5" min="0">
+        </div>
+        <div class="input-group">
+          <label>Descanso (seg)</label>
+          <input type="number" id="cRestInput" value="15" min="0">
+        </div>
+        <div class="input-group">
+          <label>Voltas</label>
+          <input type="number" id="cCyclesInput" value="3" min="1">
+        </div>
+      </div>
+
+      <div class="exercise-list" id="exerciseList"></div>
+
+      <div class="circuit-actions">
+        <button class="secondary small-btn" onclick="addExerciseRow('', 40)">+ Exercício</button>
+        <button class="secondary small-btn" onclick="loadSampleBoxingCircuit()">Exemplo Saco + Core</button>
+        <button class="secondary small-btn" onclick="saveCurrentWorkout()">+ Guardar</button>
+      </div>
+    </div>
+
+    <!-- TREINOS GUARDADOS -->
+    <div class="presets" id="customPresets"></div>
+  </section>
+
+  <div class="controls">
+    <button id="startPauseBtn" onclick="toggleTimer()">INICIAR</button>
+    <button class="secondary hidden" id="skipBtn" onclick="skipStep()">SALTAR</button>
+    <button class="secondary" onclick="resetTimer()">REINICIAR</button>
+  </div>
+
+  <script>
+    // --- ESTADO GLOBAL ---
+    let mode = 'simple'; // 'simple' | 'circuit'
+    let queue = [];      // Lista de passos gerada para o treino
+    let stepIndex = 0;
+    let isRunning = false;
+    let remaining = 40;
+    let endTime = 0;
+    let timerInterval = null;
+    let wakeLock = null;
+    let audioCtx = null;
+
+    const elBody = document.body;
+    const elPhase = document.getElementById('phaseLabel');
+    const elNext = document.getElementById('nextLabel');
+    const elTime = document.getElementById('timeLeft');
+    const elRound = document.getElementById('roundInfo');
+    const elStartBtn = document.getElementById('startPauseBtn');
+    const elSkipBtn = document.getElementById('skipBtn');
+    const elSetup = document.getElementById('setupPanel');
+    const elWake = document.getElementById('wakeStatus');
+
+    // Inputs Modo Simples
+    const inpPrep = document.getElementById('prepInput');
+    const inpWork = document.getElementById('workInput');
+    const inpRest = document.getElementById('restInput');
+    const inpRounds = document.getElementById('roundsInput');
+
+    // Inputs Modo Circuito
+    const inpCPrep = document.getElementById('cPrepInput');
+    const inpCRest = document.getElementById('cRestInput');
+    const inpCCycles = document.getElementById('cCyclesInput');
+    const elExList = document.getElementById('exerciseList');
+
+    // --- ÁUDIO OFFLINE (WEB AUDIO API) ---
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function beep(freq = 800, duration = 0.15, type = 'sine') {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    // --- ECRÃ SEMPRE LIGADO ---
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          elWake.textContent = 'Ecrã: sempre ligado';
+          wakeLock.addEventListener('release', () => {
+            elWake.textContent = 'Ecrã: normal';
+          });
+        }
+      } catch (err) {
+        elWake.textContent = 'Ecrã: bloqueio automático ativo';
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release();
+        wakeLock = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isRunning) {
+        requestWakeLock();
+      }
+    });
+
+    // --- GESTÃO DE MODOS E EXERCÍCIOS ---
+    function switchMode(newMode) {
+      mode = newMode;
+      document.getElementById('tabSimple').classList.toggle('active', mode === 'simple');
+      document.getElementById('tabCircuit').classList.toggle('active', mode === 'circuit');
+      document.getElementById('simpleConfig').classList.toggle('hidden', mode !== 'simple');
+      document.getElementById('circuitConfig').classList.toggle('hidden', mode !== 'circuit');
+      resetTimer();
+    }
+
+    function addExerciseRow(name = '', seconds = 40) {
+      const row = document.createElement('div');
+      row.className = 'exercise-row';
+      row.innerHTML = `
+        <input type="text" placeholder="Ex: Saco de boxe" value="${name}" oninput="resetTimer()">
+        <input type="number" min="1" value="${seconds}" oninput="resetTimer()">
+        <button class="remove-btn" onclick="removeExerciseRow(this)">×</button>
+      `;
+      elExList.appendChild(row);
+      resetTimer();
+    }
+
+    function removeExerciseRow(btn) {
+      if (elExList.children.length <= 1) return;
+      btn.parentElement.remove();
+      resetTimer();
+    }
+
+    function getCircuitExercises() {
+      const rows = Array.from(elExList.querySelectorAll('.exercise-row'));
+      return rows.map((row, idx) => {
+        const name = row.querySelector('input[type="text"]').value.trim() || `Exercício ${idx + 1}`;
+        const sec = Math.max(1, parseInt(row.querySelector('input[type="number"]').value) || 30);
+        return { name, sec };
+      });
+    }
+
+    function loadSampleBoxingCircuit() {
+      inpCPrep.value = 5;
+      inpCRest.value = 15;
+      inpCCycles.value = 3;
+      elExList.innerHTML = '';
+      addExerciseRow('Saco de Boxe', 40);
+      addExerciseRow('Burpees', 30);
+      addExerciseRow('Prancha', 45);
+    }
+
+    // --- CONSTRUÇÃO DA FILA DE TREINO ---
+    function buildQueue() {
+      const steps = [];
+      if (mode === 'simple') {
+        const prep = parseInt(inpPrep.value) || 0;
+        const work = Math.max(1, parseInt(inpWork.value) || 40);
+        const rest = parseInt(inpRest.value) || 0;
+        const rounds = Math.max(1, parseInt(inpRounds.value) || 1);
+
+        if (prep > 0) {
+          steps.push({ type: 'prep', label: 'PREPARAR', sec: prep, meta: `Ronda 1 / ${rounds}` });
+        }
+        for (let r = 1; r <= rounds; r++) {
+          steps.push({ type: 'work', label: 'TREINO', sec: work, meta: `Ronda ${r} / ${rounds}` });
+          if (rest > 0 && r < rounds) {
+            steps.push({ type: 'rest', label: 'DESCANSO', sec: rest, meta: `Ronda ${r} / ${rounds}` });
+          }
+        }
+      } else {
+        const prep = parseInt(inpCPrep.value) || 0;
+        const rest = parseInt(inpCRest.value) || 0;
+        const cycles = Math.max(1, parseInt(inpCCycles.value) || 1);
+        const exercises = getCircuitExercises();
+
+        if (prep > 0) {
+          steps.push({
+            type: 'prep',
+            label: 'PREPARAR',
+            sec: prep,
+            meta: `Volta 1 / ${cycles} · Ex. 1 / ${exercises.length}`
+          });
+        }
+        for (let c = 1; c <= cycles; c++) {
+          exercises.forEach((ex, idx) => {
+            const isLastOverall = (c === cycles && idx === exercises.length - 1);
+            steps.push({
+              type: 'work',
+              label: ex.name,
+              sec: ex.sec,
+              meta: `Volta ${c} / ${cycles} · Ex. ${idx + 1} / ${exercises.length}`
+            });
+            if (rest > 0 && !isLastOverall) {
+              steps.push({
+                type: 'rest',
+                label: 'DESCANSO',
+                sec: rest,
+                meta: `Volta ${c} / ${cycles} · Ex. ${idx + 1} / ${exercises.length}`
+              });
+            }
+          });
+        }
+      }
+      return steps;
+    }
+
+    // --- CONTROLO DO CRONÓMETRO ---
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = (sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function getNextWorkLabel(fromIndex) {
+      for (let i = fromIndex + 1; i < queue.length; i++) {
+        if (queue[i].type === 'work') {
+          return `A seguir: ${queue[i].label} (${queue[i].sec}s)`;
+        }
+      }
+      return fromIndex < queue.length - 1 ? 'Última fase!' : '';
+    }
+
+    function updateUI(status = 'idle') {
+      elBody.className = status;
+      elTime.textContent = formatTime(remaining);
+
+      if (status === 'idle') {
+        const preview = buildQueue();
+        const firstWork = preview.find(s => s.type === 'work') || preview[0];
+        elPhase.textContent = 'PRONTO';
+        elNext.textContent = mode === 'circuit' && firstWork ? `Primeiro: ${firstWork.label}` : '';
+        elRound.textContent = firstWork ? firstWork.meta : '';
+        elStartBtn.textContent = 'INICIAR';
+        elSkipBtn.classList.add('hidden');
+        elSetup.classList.remove('hidden');
+        return;
+      }
+
+      if (status === 'done') {
+        elPhase.textContent = 'CONCLUÍDO!';
+        elNext.textContent = 'Bom trabalho!';
+        elStartBtn.textContent = 'INICIAR';
+        elSkipBtn.classList.add('hidden');
+        elSetup.classList.remove('hidden');
+        return;
+      }
+
+      const current = queue[stepIndex];
+      elPhase.textContent = current.label;
+      elNext.textContent = getNextWorkLabel(stepIndex);
+      elRound.textContent = current.meta;
+      elStartBtn.textContent = isRunning ? 'PAUSAR' : 'RETOMAR';
+      elSkipBtn.classList.remove('hidden');
+      elSetup.classList.add('hidden');
+    }
+
+    function toggleTimer() {
+      initAudio();
+
+      if (isRunning) {
+        isRunning = false;
+        clearInterval(timerInterval);
+        releaseWakeLock();
+        updateUI(queue[stepIndex].type);
+        return;
+      }
+
+      if (elBody.className === 'idle' || elBody.className === 'done') {
+        queue = buildQueue();
+        stepIndex = 0;
+        remaining = queue[0].sec;
+        playPhaseSound(queue[0].type);
+      }
+
+      isRunning = true;
+      requestWakeLock();
+      startStepLoop();
+    }
+
+    function startStepLoop() {
+      clearInterval(timerInterval);
+      endTime = Date.now() + remaining * 1000;
+      let lastSecond = remaining;
+      updateUI(queue[stepIndex].type);
+
+      timerInterval = setInterval(() => {
+        const diff = Math.ceil((endTime - Date.now()) / 1000);
+        remaining = Math.max(0, diff);
+
+        if (remaining !== lastSecond) {
+          lastSecond = remaining;
+          if (remaining > 0 && remaining <= 3) {
+            beep(600, 0.12);
+          }
+        }
+
+        if (remaining <= 0) {
+          advanceStep();
+        } else {
+          updateUI(queue[stepIndex].type);
+        }
+      }, 100);
+    }
+
+    function playPhaseSound(type) {
+      if (type === 'work') beep(1000, 0.35);
+      else if (type === 'rest') beep(450, 0.35);
+      else beep(700, 0.2);
+    }
+
+    function advanceStep() {
+      stepIndex++;
+      if (stepIndex >= queue.length) {
+        finishWorkout();
+        return;
+      }
+      remaining = queue[stepIndex].sec;
+      playPhaseSound(queue[stepIndex].type);
+      if (isRunning) {
+        startStepLoop();
+      } else {
+        updateUI(queue[stepIndex].type);
+      }
+    }
+
+    function skipStep() {
+      if (!queue.length) return;
+      advanceStep();
+    }
+
+    function finishWorkout() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      remaining = 0;
+      releaseWakeLock();
+      beep(800, 0.15);
+      setTimeout(() => beep(1000, 0.15), 180);
+      setTimeout(() => beep(1200, 0.4), 360);
+      updateUI('done');
+    }
+
+    function resetTimer() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      releaseWakeLock();
+      queue = buildQueue();
+      stepIndex = 0;
+      const firstWork = queue.find(s => s.type === 'work') || queue[0];
+      remaining = firstWork ? firstWork.sec : 40;
+      updateUI('idle');
+    }
+
+    // --- PRESETS E ARMAZENAMENTO LOCAL ---
+    function applySimplePreset(prep, work, rest, rounds) {
+      switchMode('simple');
+      inpPrep.value = prep;
+      inpWork.value = work;
+      inpRest.value = rest;
+      inpRounds.value = rounds;
+      resetTimer();
+    }
+
+    function saveCurrentWorkout() {
+      const name = prompt('Nome do treino (ex: Saco + Core ou Prancha):');
+      if (!name) return;
+      const saved = JSON.parse(localStorage.getItem('myWorkoutsV2') || '[]');
+
+      if (mode === 'simple') {
+        saved.push({
+          name,
+          mode: 'simple',
+          prep: parseInt(inpPrep.value) || 0,
+          work: parseInt(inpWork.value) || 40,
+          rest: parseInt(inpRest.value) || 20,
+          rounds: parseInt(inpRounds.value) || 8
+        });
+      } else {
+        saved.push({
+          name,
+          mode: 'circuit',
+          prep: parseInt(inpCPrep.value) || 0,
+          rest: parseInt(inpCRest.value) || 15,
+          cycles: parseInt(inpCCycles.value) || 3,
+          exercises: getCircuitExercises()
+        });
+      }
+
+      localStorage.setItem('myWorkoutsV2', JSON.stringify(saved));
+      renderCustomPresets();
+    }
+
+    function loadSavedWorkout(item) {
+      if (item.mode === 'circuit') {
+        switchMode('circuit');
+        inpCPrep.value = item.prep;
+        inpCRest.value = item.rest;
+        inpCCycles.value = item.cycles;
+        elExList.innerHTML = '';
+        item.exercises.forEach(ex => addExerciseRow(ex.name, ex.sec));
+      } else {
+        applySimplePreset(item.prep, item.work, item.rest, item.rounds);
+      }
+    }
+
+    function deleteSavedWorkout(e, idx) {
+      e.stopPropagation();
+      const saved = JSON.parse(localStorage.getItem('myWorkoutsV2') || '[]');
+      saved.splice(idx, 1);
+      localStorage.setItem('myWorkoutsV2', JSON.stringify(saved));
+      renderCustomPresets();
+    }
+
+    function renderCustomPresets() {
+      const container = document.getElementById('customPresets');
+      const saved = JSON.parse(localStorage.getItem('myWorkoutsV2') || '[]');
+      container.innerHTML = '';
+      saved.forEach((p, idx) => {
+        const chip = document.createElement('button');
+        chip.className = 'preset-chip';
+        const tag = p.mode === 'circuit' ? `${p.exercises.length} ex ×${p.cycles}` : `${p.work}/${p.rest} ×${p.rounds}`;
+        chip.innerHTML = `${p.name} (${tag}) <span class="del-chip" onclick="deleteSavedWorkout(event, ${idx})">×</span>`;
+        chip.onclick = () => loadSavedWorkout(p);
+        container.appendChild(chip);
+      });
+    }
+
+    [inpPrep, inpWork, inpRest, inpRounds, inpCPrep, inpCRest, inpCCycles].forEach(el => {
+      el.addEventListener('change', resetTimer);
+    });
+
+    // Inicialização
+    loadSampleBoxingCircuit();
+    switchMode('simple');
+    renderCustomPresets();
+
+    // --- SERVICE WORKER ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
