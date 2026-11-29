@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#0f172a">
-  <title>Meu Timer de Treino</title>
+  <title>Treino & Timer</title>
   <link rel="manifest" href="manifest.json">
   <style>
     :root {
@@ -17,6 +17,7 @@
       --bg-done: #4f46e5;
       --card: rgba(255, 255, 255, 0.1);
       --text: #f8fafc;
+      --muted: rgba(248, 250, 252, 0.72);
     }
 
     * {
@@ -33,8 +34,7 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      padding: 18px;
+      padding: 14px 16px 24px;
       transition: background-color 0.4s ease;
     }
 
@@ -45,48 +45,78 @@
 
     header {
       text-align: center;
-      padding-top: 6px;
+      margin-bottom: 10px;
     }
 
     h1 {
-      font-size: 1.1rem;
-      font-weight: 700;
+      font-size: 1.05rem;
+      font-weight: 800;
       letter-spacing: 1px;
-      opacity: 0.9;
     }
 
     .status-badge {
-      font-size: 0.8rem;
-      opacity: 0.8;
-      margin-top: 3px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
     }
 
-    /* Ecrã do Temporizador */
+    .main-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .view {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .hidden { display: none !important; }
+
     .timer-display {
       text-align: center;
       margin: auto 0;
-      padding: 10px 0;
+      padding: 8px 0 14px;
     }
 
     .phase-label {
-      font-size: 1.8rem;
+      font-size: 1.7rem;
       font-weight: 800;
-      letter-spacing: 1.5px;
+      letter-spacing: 1px;
       text-transform: uppercase;
-      margin-bottom: 6px;
-      word-break: break-word;
-    }
-
-    .next-label {
-      font-size: 1rem;
-      font-weight: 600;
-      opacity: 0.85;
-      min-height: 1.4em;
       margin-bottom: 4px;
     }
 
+    .next-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      opacity: 0.85;
+      min-height: 1.3em;
+    }
+
     .time-left {
-      font-size: 6rem;
+      font-size: 5.5rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       line-height: 1;
@@ -94,60 +124,75 @@
     }
 
     .round-info {
-      font-size: 1.25rem;
+      font-size: 1.15rem;
       font-weight: 600;
       opacity: 0.9;
-      margin-top: 8px;
     }
 
-    /* Controlos */
     .controls {
       display: flex;
       gap: 10px;
       justify-content: center;
-      margin-bottom: 14px;
+      margin-top: 10px;
     }
 
-    button {
+    button.primary-btn {
       border: none;
       border-radius: 14px;
-      padding: 16px 22px;
+      padding: 15px 22px;
       font-size: 1rem;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
       color: #0f172a;
       background: #f8fafc;
-      transition: transform 0.1s;
     }
 
-    button:active { transform: scale(0.96); }
     button.secondary {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
       background: rgba(255, 255, 255, 0.2);
       color: #fff;
     }
+
     button.small-btn {
       padding: 8px 12px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       border-radius: 10px;
     }
 
-    /* Seletor de Modo */
+    button:active { transform: scale(0.97); }
+
+    .panel {
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
     .mode-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 14px;
+      gap: 6px;
+      margin-bottom: 12px;
       background: rgba(0, 0, 0, 0.2);
       padding: 4px;
-      border-radius: 12px;
+      border-radius: 10px;
     }
 
     .mode-tab {
       background: transparent;
-      color: rgba(255, 255, 255, 0.75);
-      padding: 10px;
-      border-radius: 10px;
-      font-size: 0.95rem;
+      color: var(--muted);
+      border: none;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .mode-tab.active {
@@ -155,21 +200,10 @@
       color: #0f172a;
     }
 
-    /* Painel de Configuração */
-    .panel {
-      background: var(--card);
-      backdrop-filter: blur(10px);
-      border-radius: 20px;
-      padding: 16px;
-      margin-bottom: 12px;
-      max-height: 48vh;
-      overflow-y: auto;
-    }
-
     .grid-inputs {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
+      gap: 8px;
     }
 
     .grid-inputs.three-cols {
@@ -178,26 +212,29 @@
 
     .input-group label {
       display: block;
-      font-size: 0.78rem;
-      opacity: 0.85;
+      font-size: 0.75rem;
+      color: var(--muted);
       margin-bottom: 4px;
     }
 
-    .input-group input {
+    input, select, textarea {
       width: 100%;
-      padding: 9px;
+      padding: 9px 10px;
       border-radius: 10px;
       border: none;
-      font-size: 1rem;
-      font-weight: 700;
-      text-align: center;
-      background: rgba(255, 255, 255, 0.92);
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.94);
       color: #0f172a;
     }
 
-    /* Lista de Exercícios do Circuito */
+    .grid-inputs input {
+      text-align: center;
+      font-weight: 700;
+    }
+
     .exercise-list {
-      margin-top: 12px;
+      margin-top: 10px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -205,171 +242,879 @@
 
     .exercise-row {
       display: grid;
-      grid-template-columns: 1fr 74px 36px;
-      gap: 8px;
+      grid-template-columns: 1fr 70px 34px;
+      gap: 6px;
       align-items: center;
-    }
-
-    .exercise-row input[type="text"] {
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: 10px;
-      border: none;
-      font-size: 0.95rem;
-      font-weight: 600;
-      background: rgba(255, 255, 255, 0.92);
-      color: #0f172a;
-    }
-
-    .exercise-row input[type="number"] {
-      width: 100%;
-      padding: 9px 6px;
-      border-radius: 10px;
-      border: none;
-      font-size: 0.95rem;
-      font-weight: 700;
-      text-align: center;
-      background: rgba(255, 255, 255, 0.92);
-      color: #0f172a;
     }
 
     .remove-btn {
       background: rgba(239, 68, 68, 0.85);
       color: #fff;
+      border: none;
       padding: 9px 0;
       border-radius: 10px;
-      font-size: 0.95rem;
-      font-weight: 700;
+      font-weight: 800;
+      cursor: pointer;
     }
 
-    .circuit-actions {
+    .circuit-actions, .presets {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
       margin-top: 10px;
-    }
-
-    .presets {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      margin-top: 12px;
     }
 
     .preset-chip {
       background: rgba(255, 255, 255, 0.2);
       color: #fff;
-      padding: 8px 12px;
+      border: none;
+      padding: 7px 11px;
       border-radius: 999px;
-      font-size: 0.82rem;
-      white-space: nowrap;
+      font-size: 0.8rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      cursor: pointer;
     }
 
-    .preset-chip span.del-chip {
-      opacity: 0.75;
+    .workout-header-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .workout-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 10px;
+      border-left: 4px solid transparent;
+    }
+
+    .workout-card.done-card {
+      border-left-color: #10b981;
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .ex-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .ex-name {
+      font-size: 1rem;
       font-weight: 800;
-      padding-left: 4px;
     }
 
-    .hidden { display: none !important; }
+    .ex-target {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .check-toggle {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .check-toggle.checked {
+      background: #10b981;
+      color: #06281e;
+    }
+
+    .log-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .log-fields input {
+      font-size: 0.9rem;
+      padding: 8px;
+    }
+
+    .note-input {
+      font-size: 0.88rem;
+      padding: 8px;
+    }
+
+    .submit-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .submit-btn {
+      background: #10b981;
+      color: #052e16;
+      border: none;
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 1rem;
+      font-weight: 800;
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .history-item {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .history-line {
+      color: var(--muted);
+      margin-bottom: 3px;
+      line-height: 1.35;
+    }
+
+    textarea.code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      min-height: 120px;
+      margin-top: 8px;
+    }
+
+    .section-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      color: var(--muted);
+    }
+
+    .plan-edit-ex {
+      background: rgba(0, 0, 0, 0.2);
+      padding: 10px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
 
   <header>
-    <h1>TIMER DE TREINO</h1>
+    <h1>TREINO & TIMER</h1>
     <div class="status-badge" id="wakeStatus">Ecrã: normal</div>
   </header>
 
-  <main class="timer-display">
-    <div class="phase-label" id="phaseLabel">PRONTO</div>
-    <div class="next-label" id="nextLabel"></div>
-    <div class="time-left" id="timeLeft">00:40</div>
-    <div class="round-info" id="roundInfo">Ronda 1 / 8</div>
-  </main>
+  <nav class="main-nav">
+    <button class="nav-btn active" id="navLog" type="button" onclick="switchView('log')">Treino</button>
+    <button class="nav-btn" id="navTimer" type="button" onclick="switchView('timer')">Timer</button>
+    <button class="nav-btn" id="navHistory" type="button" onclick="switchView('history')">Histórico / Planos</button>
+  </nav>
 
-  <section id="setupPanel" class="panel">
-    <div class="mode-tabs">
-      <button class="mode-tab active" id="tabSimple" onclick="switchMode('simple')">Rondas Simples</button>
-      <button class="mode-tab" id="tabCircuit" onclick="switchMode('circuit')">Circuito</button>
-    </div>
-
-    <!-- MODO SIMPLES -->
-    <div id="simpleConfig">
+  <!-- ==================== VISTA 1: REGISTO DE TREINO ==================== -->
+  <section id="viewLog" class="view">
+    <div class="panel">
+      <div class="input-group">
+        <label for="workoutSelect">Selecionar Treino de Hoje</label>
+        <div class="workout-header-bar">
+          <select id="workoutSelect" onchange="selectWorkoutPlan()"></select>
+          <button class="secondary small-btn" type="button" onclick="openPlanEditor(false)">Editar</button>
+        </div>
+      </div>
       <div class="grid-inputs">
         <div class="input-group">
-          <label>Preparação (seg)</label>
-          <input type="number" id="prepInput" value="5" min="0">
+          <label for="sessionWeekInput">Semana / Sessão</label>
+          <input type="text" id="sessionWeekInput" placeholder="Ex: Semana 1">
         </div>
         <div class="input-group">
-          <label>Treino (seg)</label>
-          <input type="number" id="workInput" value="40" min="1">
+          <label for="sessionDateInput">Data</label>
+          <input type="date" id="sessionDateInput">
         </div>
-        <div class="input-group">
-          <label>Descanso (seg)</label>
-          <input type="number" id="restInput" value="20" min="0">
-        </div>
-        <div class="input-group">
-          <label>Rondas</label>
-          <input type="number" id="roundsInput" value="8" min="1">
-        </div>
-      </div>
-
-      <div class="presets">
-        <button class="preset-chip" onclick="applySimplePreset(5, 60, 30, 3)">Prancha (60/30 x3)</button>
-        <button class="preset-chip" onclick="applySimplePreset(10, 20, 10, 8)">Tabata (20/10 x8)</button>
-        <button class="preset-chip" onclick="applySimplePreset(5, 40, 20, 8)">HIIT (40/20 x8)</button>
-        <button class="preset-chip" onclick="saveCurrentWorkout()">+ Guardar</button>
       </div>
     </div>
 
-    <!-- MODO CIRCUITO -->
-    <div id="circuitConfig" class="hidden">
-      <div class="grid-inputs three-cols">
-        <div class="input-group">
-          <label>Prep (seg)</label>
-          <input type="number" id="cPrepInput" value="5" min="0">
-        </div>
-        <div class="input-group">
-          <label>Descanso (seg)</label>
-          <input type="number" id="cRestInput" value="15" min="0">
-        </div>
-        <div class="input-group">
-          <label>Voltas</label>
-          <input type="number" id="cCyclesInput" value="3" min="1">
-        </div>
-      </div>
+    <div id="workoutExercisesContainer"></div>
 
-      <div class="exercise-list" id="exerciseList"></div>
-
-      <div class="circuit-actions">
-        <button class="secondary small-btn" onclick="addExerciseRow('', 40)">+ Exercício</button>
-        <button class="secondary small-btn" onclick="loadSampleBoxingCircuit()">Exemplo Saco + Core</button>
-        <button class="secondary small-btn" onclick="saveCurrentWorkout()">+ Guardar</button>
+    <div class="panel">
+      <div class="input-group">
+        <label for="sessionGeneralNote">Notas Gerais da Sessão (opcional)</label>
+        <input type="text" id="sessionGeneralNote" placeholder="Ex: Energia boa, 10 min escadas no fim">
       </div>
     </div>
 
-    <!-- TREINOS GUARDADOS -->
-    <div class="presets" id="customPresets"></div>
+    <div class="submit-bar">
+      <button class="submit-btn" type="button" onclick="submitWorkoutSession()">SUBMETER TREINO</button>
+      <button class="secondary small-btn" type="button" onclick="clearCurrentDraft()">Limpar campos atuais</button>
+    </div>
   </section>
 
-  <div class="controls">
-    <button id="startPauseBtn" onclick="toggleTimer()">INICIAR</button>
-    <button class="secondary hidden" id="skipBtn" onclick="skipStep()">SALTAR</button>
-    <button class="secondary" onclick="resetTimer()">REINICIAR</button>
-  </div>
+  <!-- ==================== VISTA 2: TIMER ==================== -->
+  <section id="viewTimer" class="view hidden">
+    <main class="timer-display">
+      <div class="phase-label" id="phaseLabel">PRONTO</div>
+      <div class="next-label" id="nextLabel"></div>
+      <div class="time-left" id="timeLeft">01:00</div>
+      <div class="round-info" id="roundInfo">Ronda 1 / 3</div>
+    </main>
+
+    <section id="setupPanel" class="panel">
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tabSimple" type="button" onclick="switchMode('simple')">Rondas Simples</button>
+        <button class="mode-tab" id="tabCircuit" type="button" onclick="switchMode('circuit')">Circuito</button>
+      </div>
+
+      <div id="simpleConfig">
+        <div class="grid-inputs">
+          <div class="input-group">
+            <label for="prepInput">Preparação (seg)</label>
+            <input type="number" id="prepInput" value="5" min="0">
+          </div>
+          <div class="input-group">
+            <label for="workInput">Treino (seg)</label>
+            <input type="number" id="workInput" value="60" min="1">
+          </div>
+          <div class="input-group">
+            <label for="restInput">Descanso (seg)</label>
+            <input type="number" id="restInput" value="30" min="0">
+          </div>
+          <div class="input-group">
+            <label for="roundsInput">Rondas</label>
+            <input type="number" id="roundsInput" value="3" min="1">
+          </div>
+        </div>
+
+        <div class="presets">
+          <button class="preset-chip" type="button" onclick="applySimplePreset(5, 60, 30, 3)">Prancha (60/30 ×3)</button>
+          <button class="preset-chip" type="button" onclick="applySimplePreset(5, 300, 0, 1)">Corda (5 min)</button>
+          <button class="preset-chip" type="button" onclick="applySimplePreset(10, 20, 10, 8)">Tabata (20/10 ×8)</button>
+          <button class="preset-chip" type="button" onclick="saveCurrentTimerPreset()">+ Guardar</button>
+        </div>
+      </div>
+
+      <div id="circuitConfig" class="hidden">
+        <div class="grid-inputs three-cols">
+          <div class="input-group">
+            <label for="cPrepInput">Prep (seg)</label>
+            <input type="number" id="cPrepInput" value="5" min="0">
+          </div>
+          <div class="input-group">
+            <label for="cRestInput">Descanso (seg)</label>
+            <input type="number" id="cRestInput" value="15" min="0">
+          </div>
+          <div class="input-group">
+            <label for="cCyclesInput">Voltas</label>
+            <input type="number" id="cCyclesInput" value="3" min="1">
+          </div>
+        </div>
+
+        <div class="exercise-list" id="exerciseList"></div>
+
+        <div class="circuit-actions">
+          <button class="secondary small-btn" type="button" onclick="addExerciseRow('', 40)">+ Exercício</button>
+          <button class="secondary small-btn" type="button" onclick="loadSampleBoxingCircuit()">Exemplo Saco + Core</button>
+          <button class="secondary small-btn" type="button" onclick="saveCurrentTimerPreset()">+ Guardar</button>
+        </div>
+      </div>
+
+      <div class="presets" id="customPresets"></div>
+    </section>
+
+    <div class="controls">
+      <button class="primary-btn" id="startPauseBtn" type="button" onclick="toggleTimer()">INICIAR</button>
+      <button class="secondary hidden" id="skipBtn" type="button" onclick="skipStep()">SALTAR</button>
+      <button class="secondary" type="button" onclick="resetTimer()">REINICIAR</button>
+    </div>
+  </section>
+
+  <!-- ==================== VISTA 3: HISTÓRICO & GESTÃO DE PLANOS ==================== -->
+  <section id="viewHistory" class="view hidden">
+    <div class="panel">
+      <div class="section-title">1. Avaliar Treinos no Chat (6 Semanas)</div>
+      <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 10px;">
+        Copia todos os treinos submetidos num resumo limpo para colares no chat e avaliarmos cargas e evolução.
+      </p>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="primary-btn small-btn" type="button" onclick="copyHistoryForChat()">Copiar Resumo para o Chat</button>
+        <button class="secondary small-btn" type="button" onclick="clearAllHistory()">Apagar Histórico</button>
+      </div>
+      <textarea id="exportPreviewBox" class="code-box hidden" readonly></textarea>
+    </div>
+
+    <div class="panel">
+      <div class="section-title">2. Gerir & Importar Novos Planos</div>
+      <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 10px;">
+        Quando mudares de fase, cria um novo treino aqui ou cola o código JSON do novo plano gerado no chat.
+      </p>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+        <button class="secondary small-btn" type="button" onclick="openPlanEditor(true)">+ Novo Treino Manual</button>
+        <button class="secondary small-btn" type="button" onclick="toggleImportBox()">Importar Plano (JSON)</button>
+        <button class="secondary small-btn" type="button" onclick="exportPlansJSON()">Exportar Planos Atuais</button>
+      </div>
+
+      <div id="importBox" class="hidden">
+        <textarea id="planJsonInput" class="code-box" placeholder="Cola aqui o JSON do novo plano..."></textarea>
+        <div style="display: flex; gap: 8px; margin-top: 8px;">
+          <button class="primary-btn small-btn" type="button" onclick="importPlansFromJSON('replace')">Substituir Planos</button>
+          <button class="secondary small-btn" type="button" onclick="importPlansFromJSON('append')">Adicionar aos Atuais</button>
+        </div>
+      </div>
+
+      <div id="planEditorBox" class="hidden" style="margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 12px;">
+        <div class="input-group" style="margin-bottom: 8px;">
+          <label for="editPlanName">Nome do Treino (ex: Fase 3 - Dia A: Peito)</label>
+          <input type="text" id="editPlanName">
+        </div>
+        <div id="editPlanExercisesList"></div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+          <button class="secondary small-btn" type="button" onclick="addPlanExerciseEditorRow()">+ Exercício</button>
+          <button class="primary-btn small-btn" type="button" onclick="saveEditedPlan()">Guardar Treino</button>
+          <button class="secondary small-btn" type="button" onclick="deleteCurrentPlan()">Apagar Treino</button>
+          <button class="secondary small-btn" type="button" onclick="closePlanEditor()">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Treinos Submetidos (<span id="historyCount">0</span>)</div>
+    <div id="historyListContainer"></div>
+  </section>
 
   <script>
-    // --- ESTADO GLOBAL ---
-    let mode = 'simple'; // 'simple' | 'circuit'
-    let queue = [];      // Lista de passos gerada para o treino
+    const DEFAULT_PLANS = [
+      {
+        id: 'fase2-dia-a',
+        name: 'Fase 2 - Dia A: Peito, Ombros & Tríceps',
+        exercises: [
+          { name: 'Supino Inclinado com Halteres', target: '3 × 8–10 (Base: 12,5–15 kg)' },
+          { name: 'Chest Press (Máquina) ou Flexões', target: '3 × 10–12 (Base: 12,5–15 kg)' },
+          { name: 'Elevações Laterais na Polia (Cabo)', target: '3 × 12–15 (Base: 5 kg)' },
+          { name: 'Tríceps à Testa (Barra EZ ou Halteres)', target: '3 × 10–12 (Base: 10–12,5 kg)' },
+          { name: 'Condicionamento Core: Prancha + Corda', target: 'Prancha 3 × 1 min + 5 min Corda' }
+        ]
+      },
+      {
+        id: 'fase2-dia-b',
+        name: 'Fase 2 - Dia B: Costas, Ombros Post. & Bíceps',
+        exercises: [
+          { name: 'Puxada Alta com Pega Neutra/Triângulo', target: '3 × 8–10 (Base: 35–40 kg)' },
+          { name: 'Remada Seated ou Serrote Apoiado', target: '3 × 10–12 (Base: 15–17,5 kg / 40–45 kg)' },
+          { name: 'Crucifixo Inverso Máquina', target: '3 × 12–15 (Base: 12,5–15 kg)' },
+          { name: 'Flexão de Bíceps no Banco Inclinado', target: '3 × 10–12 (Base: 7,5–10 kg)' },
+          { name: 'Condicionamento Core: Crunch Invertido + Saco/Corda', target: 'Crunch 3 × 15 + Saco/Corda' }
+        ]
+      },
+      {
+        id: 'fase2-dia-c',
+        name: 'Fase 2 - Dia C: Pernas Completo & Core',
+        exercises: [
+          { name: 'Prensa de Pernas', target: '3 × 8–10 (Base: 50–60 kg cada lado)' },
+          { name: 'Leg Curl (Sentado ou Deitado)', target: '3 × 10–12 (Base: 35–40 kg)' },
+          { name: 'Extensão de Pernas', target: '3 × 12–15 (Base: 35–40 kg)' },
+          { name: 'Elevação de Gémeos (Prensa ou Máquina)', target: '3 × 15 (Carga moderada)' },
+          { name: 'Combo Core: Prancha + Crunch', target: '3 × 30 Crunch + 3 × 1 min Prancha' }
+        ]
+      }
+    ];
+
+    const STORAGE_PLANS = 'appWorkoutPlans_v4';
+    const STORAGE_DRAFT = 'appWorkoutDraft_v4';
+    const STORAGE_HISTORY = 'appWorkoutHistory_v4';
+    const STORAGE_TIMERS = 'myWorkoutsV2';
+
+    let workoutPlans = [];
+    let currentDraft = { planId: '', week: '', date: '', generalNote: '', entries: {} };
+    let editingNewPlan = false;
+
+    function safeStorageGet(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeStorageSet(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (e) {}
+    }
+
+    function safeStorageRemove(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function switchView(view) {
+      document.getElementById('viewLog').classList.toggle('hidden', view !== 'log');
+      document.getElementById('viewTimer').classList.toggle('hidden', view !== 'timer');
+      document.getElementById('viewHistory').classList.toggle('hidden', view !== 'history');
+
+      document.getElementById('navLog').classList.toggle('active', view === 'log');
+      document.getElementById('navTimer').classList.toggle('active', view === 'timer');
+      document.getElementById('navHistory').classList.toggle('active', view === 'history');
+
+      if (view === 'history') renderHistory();
+    }
+
+    function loadPlans() {
+      const stored = safeStorageGet(STORAGE_PLANS, '');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            workoutPlans = parsed;
+            return;
+          }
+        } catch (e) {}
+      }
+      workoutPlans = DEFAULT_PLANS.map(p => ({ ...p, exercises: p.exercises.map(x => ({ ...x })) }));
+      savePlans();
+    }
+
+    function savePlans() {
+      safeStorageSet(STORAGE_PLANS, JSON.stringify(workoutPlans));
+      renderPlanSelector();
+    }
+
+    function renderPlanSelector() {
+      const sel = document.getElementById('workoutSelect');
+      sel.innerHTML = '';
+      workoutPlans.forEach(plan => {
+        const opt = document.createElement('option');
+        opt.value = plan.id;
+        opt.textContent = plan.name;
+        sel.appendChild(opt);
+      });
+
+      if (currentDraft.planId && workoutPlans.some(p => p.id === currentDraft.planId)) {
+        sel.value = currentDraft.planId;
+      } else if (workoutPlans.length > 0) {
+        currentDraft.planId = workoutPlans[0].id;
+        sel.value = currentDraft.planId;
+      }
+      renderWorkoutExercises();
+    }
+
+    function selectWorkoutPlan() {
+      const sel = document.getElementById('workoutSelect');
+      currentDraft.planId = sel.value;
+      saveDraft();
+      renderWorkoutExercises();
+    }
+
+    function loadDraft() {
+      const today = new Date().toISOString().split('T')[0];
+      const stored = safeStorageGet(STORAGE_DRAFT, '');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (parsed && typeof parsed === 'object') {
+            currentDraft = {
+              planId: parsed.planId || '',
+              week: parsed.week || '',
+              date: parsed.date || today,
+              generalNote: parsed.generalNote || '',
+              entries: parsed.entries && typeof parsed.entries === 'object' ? parsed.entries : {}
+            };
+          }
+        } catch (e) {}
+      }
+      if (!currentDraft.date) currentDraft.date = today;
+      document.getElementById('sessionWeekInput').value = currentDraft.week || '';
+      document.getElementById('sessionDateInput').value = currentDraft.date;
+      document.getElementById('sessionGeneralNote').value = currentDraft.generalNote || '';
+    }
+
+    function saveDraft() {
+      currentDraft.week = document.getElementById('sessionWeekInput').value;
+      currentDraft.date = document.getElementById('sessionDateInput').value;
+      currentDraft.generalNote = document.getElementById('sessionGeneralNote').value;
+      safeStorageSet(STORAGE_DRAFT, JSON.stringify(currentDraft));
+    }
+
+    function renderWorkoutExercises() {
+      const container = document.getElementById('workoutExercisesContainer');
+      container.innerHTML = '';
+      const plan = workoutPlans.find(p => p.id === currentDraft.planId);
+      if (!plan) return;
+
+      if (!currentDraft.entries[plan.id]) {
+        currentDraft.entries[plan.id] = {};
+      }
+
+      plan.exercises.forEach((ex, idx) => {
+        const entry = currentDraft.entries[plan.id][idx] || { load: '', reps: '', note: '', done: false };
+        const card = document.createElement('div');
+        card.className = `workout-card ${entry.done ? 'done-card' : ''}`;
+        card.id = `ex-card-${idx}`;
+
+        card.innerHTML = `
+          <div class="ex-title-row">
+            <div class="ex-name">${idx + 1}. ${escapeHtml(ex.name)}</div>
+            <button class="check-toggle ${entry.done ? 'checked' : ''}" type="button" onclick="toggleExerciseDone('${plan.id}', ${idx})">
+              ${entry.done ? '✓ Feito' : 'Registar'}
+            </button>
+          </div>
+          <div class="ex-target">Meta: ${escapeHtml(ex.target)}</div>
+          <div class="log-fields">
+            <input type="text" placeholder="Carga (ex: 15 / 17,5 / 20 kg)" value="${escapeHtml(entry.load)}"
+              oninput="updateEntryField('${plan.id}', ${idx}, 'load', this.value)">
+            <input type="text" placeholder="Reps / Séries (ex: 3x10)" value="${escapeHtml(entry.reps)}"
+              oninput="updateEntryField('${plan.id}', ${idx}, 'reps', this.value)">
+          </div>
+          <input type="text" class="note-input" placeholder="Nota (ex: tranquilo, última no limite)" value="${escapeHtml(entry.note)}"
+            oninput="updateEntryField('${plan.id}', ${idx}, 'note', this.value)">
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function updateEntryField(planId, idx, field, value) {
+      if (!currentDraft.entries[planId]) currentDraft.entries[planId] = {};
+      if (!currentDraft.entries[planId][idx]) {
+        currentDraft.entries[planId][idx] = { load: '', reps: '', note: '', done: false };
+      }
+      currentDraft.entries[planId][idx][field] = value;
+      saveDraft();
+    }
+
+    function toggleExerciseDone(planId, idx) {
+      if (!currentDraft.entries[planId]) currentDraft.entries[planId] = {};
+      if (!currentDraft.entries[planId][idx]) {
+        currentDraft.entries[planId][idx] = { load: '', reps: '', note: '', done: false };
+      }
+      currentDraft.entries[planId][idx].done = !currentDraft.entries[planId][idx].done;
+      saveDraft();
+      renderWorkoutExercises();
+    }
+
+    function clearCurrentDraft() {
+      if (!confirm('Limpar os valores preenchidos neste treino?')) return;
+      const planId = currentDraft.planId;
+      currentDraft.entries[planId] = {};
+      document.getElementById('sessionGeneralNote').value = '';
+      saveDraft();
+      renderWorkoutExercises();
+    }
+
+    function getHistoryArray() {
+      try {
+        const parsed = JSON.parse(safeStorageGet(STORAGE_HISTORY, '[]'));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function submitWorkoutSession() {
+      saveDraft();
+      const plan = workoutPlans.find(p => p.id === currentDraft.planId);
+      if (!plan) return;
+
+      const planEntries = currentDraft.entries[plan.id] || {};
+      const exercisesLog = plan.exercises.map((ex, idx) => {
+        const e = planEntries[idx] || {};
+        return {
+          name: ex.name,
+          target: ex.target,
+          load: (e.load || '').trim(),
+          reps: (e.reps || '').trim(),
+          note: (e.note || '').trim(),
+          done: !!e.done
+        };
+      });
+
+      const hasAnyData = exercisesLog.some(e => e.load || e.reps || e.note || e.done);
+      if (!hasAnyData && !confirm('Nenhum campo foi preenchido. Queres submeter mesmo assim?')) {
+        return;
+      }
+
+      const history = getHistoryArray();
+      history.unshift({
+        id: 'sess-' + Date.now(),
+        date: currentDraft.date || new Date().toISOString().split('T')[0],
+        week: currentDraft.week || '',
+        planName: plan.name,
+        generalNote: currentDraft.generalNote || '',
+        exercises: exercisesLog
+      });
+
+      safeStorageSet(STORAGE_HISTORY, JSON.stringify(history));
+
+      currentDraft.entries[plan.id] = {};
+      currentDraft.generalNote = '';
+      document.getElementById('sessionGeneralNote').value = '';
+      saveDraft();
+      renderWorkoutExercises();
+
+      alert('Treino submetido e guardado no Histórico!');
+    }
+
+    function renderHistory() {
+      const history = getHistoryArray();
+      document.getElementById('historyCount').textContent = history.length;
+      const container = document.getElementById('historyListContainer');
+      container.innerHTML = '';
+
+      if (history.length === 0) {
+        container.innerHTML = '<div class="history-item" style="color: var(--muted);">Ainda não submeteste nenhum treino.</div>';
+        return;
+      }
+
+      history.forEach((sess, idx) => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        const weekTag = sess.week ? ` · ${escapeHtml(sess.week)}` : '';
+        const exHtml = (sess.exercises || []).map(e => {
+          const details = [e.load, e.reps, e.note].filter(Boolean).map(escapeHtml).join(' | ');
+          return `<div class="history-line">• <strong>${escapeHtml(e.name)}:</strong> ${details || 'Sem registo'}</div>`;
+        }).join('');
+
+        const generalHtml = sess.generalNote
+          ? `<div class="history-line" style="margin-top:4px;"><em>Nota geral: ${escapeHtml(sess.generalNote)}</em></div>`
+          : '';
+
+        div.innerHTML = `
+          <div class="history-top">
+            <span>${escapeHtml(sess.date)}${weekTag} — ${escapeHtml(sess.planName)}</span>
+            <button class="remove-btn" type="button" style="padding: 2px 8px; font-size: 0.78rem;" onclick="deleteHistorySession(${idx})">×</button>
+          </div>
+          ${exHtml}
+          ${generalHtml}
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function deleteHistorySession(idx) {
+      if (!confirm('Apagar esta sessão do histórico?')) return;
+      const history = getHistoryArray();
+      history.splice(idx, 1);
+      safeStorageSet(STORAGE_HISTORY, JSON.stringify(history));
+      renderHistory();
+    }
+
+    function clearAllHistory() {
+      if (!confirm('Tens a certeza que queres apagar TODO o histórico submetido?')) return;
+      safeStorageRemove(STORAGE_HISTORY);
+      renderHistory();
+    }
+
+    function copyHistoryForChat() {
+      const history = getHistoryArray();
+      if (history.length === 0) {
+        alert('Ainda não existem treinos submetidos para exportar.');
+        return;
+      }
+
+      const ordered = [...history].reverse();
+      const blocks = ['=== REGISTO DE TREINOS PARA AVALIAÇÃO ===', ''];
+
+      ordered.forEach(sess => {
+        const weekInfo = sess.week ? ` (${sess.week})` : '';
+        blocks.push(`DATA: ${sess.date}${weekInfo} | TREINO: ${sess.planName}`);
+        (sess.exercises || []).forEach(ex => {
+          const parts = [];
+          if (ex.load) parts.push(`Carga: ${ex.load}`);
+          if (ex.reps) parts.push(`Reps: ${ex.reps}`);
+          if (ex.note) parts.push(`Nota: ${ex.note}`);
+          blocks.push(`- ${ex.name} [${ex.target}] -> ${parts.length ? parts.join(' | ') : 'Não preenchido'}`);
+        });
+        if (sess.generalNote) {
+          blocks.push(`Nota da sessão: ${sess.generalNote}`);
+        }
+        blocks.push('');
+      });
+
+      const text = blocks.join('
+');
+      const box = document.getElementById('exportPreviewBox');
+      box.value = text;
+      box.classList.remove('hidden');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          alert('Resumo copiado! Agora podes colar diretamente no chat.');
+        }).catch(() => {
+          box.select();
+          alert('Resumo gerado na caixa abaixo. Seleciona e copia o texto.');
+        });
+      } else {
+        box.select();
+        alert('Resumo gerado na caixa abaixo. Seleciona e copia o texto.');
+      }
+    }
+
+    function toggleImportBox() {
+      document.getElementById('importBox').classList.toggle('hidden');
+      document.getElementById('planEditorBox').classList.add('hidden');
+    }
+
+    function exportPlansJSON() {
+      const box = document.getElementById('importBox');
+      const input = document.getElementById('planJsonInput');
+      box.classList.remove('hidden');
+      input.value = JSON.stringify(workoutPlans, null, 2);
+      input.select();
+    }
+
+    function importPlansFromJSON(mode) {
+      const raw = document.getElementById('planJsonInput').value.trim();
+      if (!raw) return;
+
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error('O JSON tem de ser uma lista de treinos.');
+
+        const formatted = parsed.map((p, idx) => ({
+          id: p.id || `plan-${Date.now()}-${idx}`,
+          name: p.name || `Treino ${idx + 1}`,
+          exercises: Array.isArray(p.exercises) ? p.exercises.map(e => ({
+            name: e.name || 'Exercício',
+            target: e.target || '3 × 10–12'
+          })) : []
+        }));
+
+        workoutPlans = mode === 'replace' ? formatted : workoutPlans.concat(formatted);
+        savePlans();
+        document.getElementById('importBox').classList.add('hidden');
+        document.getElementById('planJsonInput').value = '';
+        alert('Planos importados com sucesso!');
+        switchView('log');
+      } catch (err) {
+        alert('Erro ao ler o JSON: ' + err.message);
+      }
+    }
+
+    function openPlanEditor(isNew) {
+      editingNewPlan = isNew;
+      switchView('history');
+      document.getElementById('importBox').classList.add('hidden');
+      const editor = document.getElementById('planEditorBox');
+      editor.classList.remove('hidden');
+
+      const nameInput = document.getElementById('editPlanName');
+      const list = document.getElementById('editPlanExercisesList');
+      list.innerHTML = '';
+
+      if (isNew) {
+        nameInput.value = '';
+        addPlanExerciseEditorRow('', '');
+      } else {
+        const plan = workoutPlans.find(p => p.id === currentDraft.planId);
+        if (!plan) return;
+        nameInput.value = plan.name;
+        plan.exercises.forEach(ex => addPlanExerciseEditorRow(ex.name, ex.target));
+      }
+    }
+
+    function closePlanEditor() {
+      document.getElementById('planEditorBox').classList.add('hidden');
+    }
+
+    function addPlanExerciseEditorRow(name = '', target = '') {
+      const list = document.getElementById('editPlanExercisesList');
+      const row = document.createElement('div');
+      row.className = 'plan-edit-ex';
+      row.innerHTML = `
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input type="text" class="ed-ex-name" placeholder="Nome do exercício" value="${escapeHtml(name)}">
+          <button class="remove-btn" type="button" style="padding: 9px 12px;" onclick="this.closest('.plan-edit-ex').remove()">×</button>
+        </div>
+        <div style="margin-top:6px;">
+          <input type="text" class="ed-ex-target" placeholder="Meta (ex: 3 × 10–12 | Base: 20 kg)" value="${escapeHtml(target)}">
+        </div>
+      `;
+      list.appendChild(row);
+    }
+
+    function saveEditedPlan() {
+      const name = document.getElementById('editPlanName').value.trim();
+      if (!name) {
+        alert('Dá um nome ao treino.');
+        return;
+      }
+
+      const rows = Array.from(document.querySelectorAll('#editPlanExercisesList .plan-edit-ex'));
+      const exercises = rows.map(r => ({
+        name: r.querySelector('.ed-ex-name').value.trim(),
+        target: r.querySelector('.ed-ex-target').value.trim() || '3 × 10–12'
+      })).filter(e => e.name);
+
+      if (exercises.length === 0) {
+        alert('Adiciona pelo menos um exercício.');
+        return;
+      }
+
+      if (editingNewPlan) {
+        const newId = 'plan-' + Date.now();
+        workoutPlans.push({ id: newId, name, exercises });
+        currentDraft.planId = newId;
+      } else {
+        const idx = workoutPlans.findIndex(p => p.id === currentDraft.planId);
+        if (idx !== -1) {
+          workoutPlans[idx].name = name;
+          workoutPlans[idx].exercises = exercises;
+        }
+      }
+
+      savePlans();
+      saveDraft();
+      closePlanEditor();
+      switchView('log');
+    }
+
+    function deleteCurrentPlan() {
+      if (workoutPlans.length <= 1) {
+        alert('Tens de manter pelo menos um plano.');
+        return;
+      }
+      if (!confirm('Apagar este plano de treino?')) return;
+      workoutPlans = workoutPlans.filter(p => p.id !== currentDraft.planId);
+      currentDraft.planId = workoutPlans[0].id;
+      savePlans();
+      saveDraft();
+      closePlanEditor();
+      switchView('log');
+    }
+
+    ['sessionWeekInput', 'sessionDateInput', 'sessionGeneralNote'].forEach(id => {
+      document.getElementById(id).addEventListener('input', saveDraft);
+    });
+
+    // ==================== TIMER ====================
+    let mode = 'simple';
+    let queue = [];
     let stepIndex = 0;
     let isRunning = false;
-    let remaining = 40;
+    let remaining = 60;
     let endTime = 0;
     let timerInterval = null;
     let wakeLock = null;
@@ -385,33 +1130,26 @@
     const elSetup = document.getElementById('setupPanel');
     const elWake = document.getElementById('wakeStatus');
 
-    // Inputs Modo Simples
     const inpPrep = document.getElementById('prepInput');
     const inpWork = document.getElementById('workInput');
     const inpRest = document.getElementById('restInput');
     const inpRounds = document.getElementById('roundsInput');
 
-    // Inputs Modo Circuito
     const inpCPrep = document.getElementById('cPrepInput');
     const inpCRest = document.getElementById('cRestInput');
     const inpCCycles = document.getElementById('cCyclesInput');
     const elExList = document.getElementById('exerciseList');
 
-    // --- ÁUDIO OFFLINE (WEB AUDIO API) ---
     function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
-    function beep(freq = 800, duration = 0.15, type = 'sine') {
+    function beep(freq = 800, duration = 0.15) {
       if (!audioCtx) return;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = type;
+      osc.type = 'sine';
       osc.frequency.value = freq;
       gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
@@ -421,7 +1159,6 @@
       osc.stop(audioCtx.currentTime + duration);
     }
 
-    // --- ECRÃ SEMPRE LIGADO ---
     async function requestWakeLock() {
       try {
         if ('wakeLock' in navigator) {
@@ -444,12 +1181,9 @@
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && isRunning) {
-        requestWakeLock();
-      }
+      if (document.visibilityState === 'visible' && isRunning) requestWakeLock();
     });
 
-    // --- GESTÃO DE MODOS E EXERCÍCIOS ---
     function switchMode(newMode) {
       mode = newMode;
       document.getElementById('tabSimple').classList.toggle('active', mode === 'simple');
@@ -463,9 +1197,9 @@
       const row = document.createElement('div');
       row.className = 'exercise-row';
       row.innerHTML = `
-        <input type="text" placeholder="Ex: Saco de boxe" value="${name}" oninput="resetTimer()">
+        <input type="text" placeholder="Ex: Saco de boxe" value="${escapeHtml(name)}" oninput="resetTimer()">
         <input type="number" min="1" value="${seconds}" oninput="resetTimer()">
-        <button class="remove-btn" onclick="removeExerciseRow(this)">×</button>
+        <button class="remove-btn" type="button" onclick="removeExerciseRow(this)">×</button>
       `;
       elExList.appendChild(row);
       resetTimer();
@@ -481,7 +1215,7 @@
       const rows = Array.from(elExList.querySelectorAll('.exercise-row'));
       return rows.map((row, idx) => {
         const name = row.querySelector('input[type="text"]').value.trim() || `Exercício ${idx + 1}`;
-        const sec = Math.max(1, parseInt(row.querySelector('input[type="number"]').value) || 30);
+        const sec = Math.max(1, parseInt(row.querySelector('input[type="number"]').value, 10) || 30);
         return { name, sec };
       });
     }
@@ -496,18 +1230,15 @@
       addExerciseRow('Prancha', 45);
     }
 
-    // --- CONSTRUÇÃO DA FILA DE TREINO ---
     function buildQueue() {
       const steps = [];
       if (mode === 'simple') {
-        const prep = parseInt(inpPrep.value) || 0;
-        const work = Math.max(1, parseInt(inpWork.value) || 40);
-        const rest = parseInt(inpRest.value) || 0;
-        const rounds = Math.max(1, parseInt(inpRounds.value) || 1);
+        const prep = parseInt(inpPrep.value, 10) || 0;
+        const work = Math.max(1, parseInt(inpWork.value, 10) || 40);
+        const rest = parseInt(inpRest.value, 10) || 0;
+        const rounds = Math.max(1, parseInt(inpRounds.value, 10) || 1);
 
-        if (prep > 0) {
-          steps.push({ type: 'prep', label: 'PREPARAR', sec: prep, meta: `Ronda 1 / ${rounds}` });
-        }
+        if (prep > 0) steps.push({ type: 'prep', label: 'PREPARAR', sec: prep, meta: `Ronda 1 / ${rounds}` });
         for (let r = 1; r <= rounds; r++) {
           steps.push({ type: 'work', label: 'TREINO', sec: work, meta: `Ronda ${r} / ${rounds}` });
           if (rest > 0 && r < rounds) {
@@ -515,35 +1246,20 @@
           }
         }
       } else {
-        const prep = parseInt(inpCPrep.value) || 0;
-        const rest = parseInt(inpCRest.value) || 0;
-        const cycles = Math.max(1, parseInt(inpCCycles.value) || 1);
+        const prep = parseInt(inpCPrep.value, 10) || 0;
+        const rest = parseInt(inpCRest.value, 10) || 0;
+        const cycles = Math.max(1, parseInt(inpCCycles.value, 10) || 1);
         const exercises = getCircuitExercises();
 
         if (prep > 0) {
-          steps.push({
-            type: 'prep',
-            label: 'PREPARAR',
-            sec: prep,
-            meta: `Volta 1 / ${cycles} · Ex. 1 / ${exercises.length}`
-          });
+          steps.push({ type: 'prep', label: 'PREPARAR', sec: prep, meta: `Volta 1 / ${cycles} · Ex. 1 / ${exercises.length}` });
         }
         for (let c = 1; c <= cycles; c++) {
           exercises.forEach((ex, idx) => {
             const isLastOverall = (c === cycles && idx === exercises.length - 1);
-            steps.push({
-              type: 'work',
-              label: ex.name,
-              sec: ex.sec,
-              meta: `Volta ${c} / ${cycles} · Ex. ${idx + 1} / ${exercises.length}`
-            });
+            steps.push({ type: 'work', label: ex.name, sec: ex.sec, meta: `Volta ${c} / ${cycles} · Ex. ${idx + 1} / ${exercises.length}` });
             if (rest > 0 && !isLastOverall) {
-              steps.push({
-                type: 'rest',
-                label: 'DESCANSO',
-                sec: rest,
-                meta: `Volta ${c} / ${cycles} · Ex. ${idx + 1} / ${exercises.length}`
-              });
+              steps.push({ type: 'rest', label: 'DESCANSO', sec: rest, meta: `Volta ${c} / ${cycles} · Ex. ${idx + 1} / ${exercises.length}` });
             }
           });
         }
@@ -551,7 +1267,6 @@
       return steps;
     }
 
-    // --- CONTROLO DO CRONÓMETRO ---
     function formatTime(sec) {
       const m = Math.floor(sec / 60).toString().padStart(2, '0');
       const s = (sec % 60).toString().padStart(2, '0');
@@ -560,9 +1275,7 @@
 
     function getNextWorkLabel(fromIndex) {
       for (let i = fromIndex + 1; i < queue.length; i++) {
-        if (queue[i].type === 'work') {
-          return `A seguir: ${queue[i].label} (${queue[i].sec}s)`;
-        }
+        if (queue[i].type === 'work') return `A seguir: ${queue[i].label} (${queue[i].sec}s)`;
       }
       return fromIndex < queue.length - 1 ? 'Última fase!' : '';
     }
@@ -636,16 +1349,11 @@
 
         if (remaining !== lastSecond) {
           lastSecond = remaining;
-          if (remaining > 0 && remaining <= 3) {
-            beep(600, 0.12);
-          }
+          if (remaining > 0 && remaining <= 3) beep(600, 0.12);
         }
 
-        if (remaining <= 0) {
-          advanceStep();
-        } else {
-          updateUI(queue[stepIndex].type);
-        }
+        if (remaining <= 0) advanceStep();
+        else updateUI(queue[stepIndex].type);
       }, 100);
     }
 
@@ -663,11 +1371,8 @@
       }
       remaining = queue[stepIndex].sec;
       playPhaseSound(queue[stepIndex].type);
-      if (isRunning) {
-        startStepLoop();
-      } else {
-        updateUI(queue[stepIndex].type);
-      }
+      if (isRunning) startStepLoop();
+      else updateUI(queue[stepIndex].type);
     }
 
     function skipStep() {
@@ -693,11 +1398,10 @@
       queue = buildQueue();
       stepIndex = 0;
       const firstWork = queue.find(s => s.type === 'work') || queue[0];
-      remaining = firstWork ? firstWork.sec : 40;
+      remaining = firstWork ? firstWork.sec : 60;
       updateUI('idle');
     }
 
-    // --- PRESETS E ARMAZENAMENTO LOCAL ---
     function applySimplePreset(prep, work, rest, rounds) {
       switchMode('simple');
       inpPrep.value = prep;
@@ -707,36 +1411,43 @@
       resetTimer();
     }
 
-    function saveCurrentWorkout() {
-      const name = prompt('Nome do treino (ex: Saco + Core ou Prancha):');
+    function getSavedTimerPresets() {
+      try {
+        const parsed = JSON.parse(safeStorageGet(STORAGE_TIMERS, '[]'));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCurrentTimerPreset() {
+      const name = prompt('Nome do timer (ex: Saco + Core ou Prancha):');
       if (!name) return;
-      const saved = JSON.parse(localStorage.getItem('myWorkoutsV2') || '[]');
+      const saved = getSavedTimerPresets();
 
       if (mode === 'simple') {
         saved.push({
-          name,
-          mode: 'simple',
-          prep: parseInt(inpPrep.value) || 0,
-          work: parseInt(inpWork.value) || 40,
-          rest: parseInt(inpRest.value) || 20,
-          rounds: parseInt(inpRounds.value) || 8
+          name, mode: 'simple',
+          prep: parseInt(inpPrep.value, 10) || 0,
+          work: parseInt(inpWork.value, 10) || 40,
+          rest: parseInt(inpRest.value, 10) || 20,
+          rounds: parseInt(inpRounds.value, 10) || 8
         });
       } else {
         saved.push({
-          name,
-          mode: 'circuit',
-          prep: parseInt(inpCPrep.value) || 0,
-          rest: parseInt(inpCRest.value) || 15,
-          cycles: parseInt(inpCCycles.value) || 3,
+          name, mode: 'circuit',
+          prep: parseInt(inpCPrep.value, 10) || 0,
+          rest: parseInt(inpCRest.value, 10) || 15,
+          cycles: parseInt(inpCCycles.value, 10) || 3,
           exercises: getCircuitExercises()
         });
       }
 
-      localStorage.setItem('myWorkoutsV2', JSON.stringify(saved));
+      safeStorageSet(STORAGE_TIMERS, JSON.stringify(saved));
       renderCustomPresets();
     }
 
-    function loadSavedWorkout(item) {
+    function loadSavedTimerPreset(item) {
       if (item.mode === 'circuit') {
         switchMode('circuit');
         inpCPrep.value = item.prep;
@@ -749,24 +1460,25 @@
       }
     }
 
-    function deleteSavedWorkout(e, idx) {
+    function deleteSavedTimerPreset(e, idx) {
       e.stopPropagation();
-      const saved = JSON.parse(localStorage.getItem('myWorkoutsV2') || '[]');
+      const saved = getSavedTimerPresets();
       saved.splice(idx, 1);
-      localStorage.setItem('myWorkoutsV2', JSON.stringify(saved));
+      safeStorageSet(STORAGE_TIMERS, JSON.stringify(saved));
       renderCustomPresets();
     }
 
     function renderCustomPresets() {
       const container = document.getElementById('customPresets');
-      const saved = JSON.parse(localStorage.getItem('myWorkoutsV2') || '[]');
+      const saved = getSavedTimerPresets();
       container.innerHTML = '';
       saved.forEach((p, idx) => {
         const chip = document.createElement('button');
         chip.className = 'preset-chip';
+        chip.type = 'button';
         const tag = p.mode === 'circuit' ? `${p.exercises.length} ex ×${p.cycles}` : `${p.work}/${p.rest} ×${p.rounds}`;
-        chip.innerHTML = `${p.name} (${tag}) <span class="del-chip" onclick="deleteSavedWorkout(event, ${idx})">×</span>`;
-        chip.onclick = () => loadSavedWorkout(p);
+        chip.innerHTML = `${escapeHtml(p.name)} (${escapeHtml(tag)}) <span style="opacity:0.75;font-weight:800;padding-left:4px;" onclick="deleteSavedTimerPreset(event, ${idx})">×</span>`;
+        chip.onclick = () => loadSavedTimerPreset(p);
         container.appendChild(chip);
       });
     }
@@ -775,13 +1487,14 @@
       el.addEventListener('change', resetTimer);
     });
 
-    // Inicialização
+    loadPlans();
+    loadDraft();
+    renderPlanSelector();
     loadSampleBoxingCircuit();
     switchMode('simple');
     renderCustomPresets();
 
-    // --- SERVICE WORKER ---
-    if ('serviceWorker' in navigator) {
+    if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });

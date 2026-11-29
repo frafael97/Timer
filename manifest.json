@@ -1,6 +1,6 @@
 {
-  "name": "Meu Timer de Treino",
-  "short_name": "TimerTreino",
+  "name": "Treino & Timer",
+  "short_name": "TreinoTimer",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
