@@ -953,8 +953,7 @@
         blocks.push('');
       });
 
-      const text = blocks.join('
-');
+      const text = blocks.join('\n');
       const box = document.getElementById('exportPreviewBox');
       box.value = text;
       box.classList.remove('hidden');
