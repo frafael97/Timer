@@ -612,32 +612,24 @@
   <!-- ==================== VISTA 3: HISTÓRICO & GESTÃO DE PLANOS ==================== -->
   <section id="viewHistory" class="view hidden">
     <div class="panel">
-      <div class="section-title">1. Avaliar Treinos no Chat (6 Semanas)</div>
+      <div class="section-title">1. Importar Plano & Exportar para Avaliação</div>
       <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 10px;">
-        Copia todos os treinos submetidos num resumo limpo para colares no chat e avaliarmos cargas e evolução.
-      </p>
-      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <button class="primary-btn small-btn" type="button" onclick="copyHistoryForChat()">Copiar Resumo para o Chat</button>
-        <button class="secondary small-btn" type="button" onclick="clearAllHistory()">Apagar Histórico</button>
-      </div>
-      <textarea id="exportPreviewBox" class="code-box hidden" readonly></textarea>
-    </div>
-
-    <div class="panel">
-      <div class="section-title">2. Gerir & Importar Novos Planos</div>
-      <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 10px;">
-        Escolhe diretamente o ficheiro JSON do plano (ex.: Fase 3) sem precisares de copiar e colar.
+        Importa o ficheiro JSON do plano, regista os treinos e exporta um ficheiro JSON com tudo para anexares aqui no chat.
       </p>
       <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
         <button class="primary-btn small-btn" type="button" onclick="triggerPlanFilePicker('replace')">Escolher Ficheiro JSON</button>
+        <button class="primary-btn small-btn" type="button" onclick="exportEvaluationJSON()">Exportar JSON para Avaliação</button>
+        <button class="secondary small-btn" type="button" onclick="clearAllHistory()">Apagar Histórico</button>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button class="secondary small-btn" type="button" onclick="openPlanEditor(true)">+ Novo Treino Manual</button>
         <button class="secondary small-btn" type="button" onclick="toggleImportBox()">Colar JSON Manual</button>
-        <button class="secondary small-btn" type="button" onclick="exportPlansJSON()">Exportar Planos Atuais</button>
+        <button class="secondary small-btn" type="button" onclick="exportPlansJSON()">Ver JSON dos Planos</button>
       </div>
       <input type="file" id="planFileInput" accept=".json,application/json" style="display:none;" onchange="handlePlanFileImport(event)">
 
       <div id="importBox" class="hidden">
-        <textarea id="planJsonInput" class="code-box" placeholder="Cola aqui o JSON do novo plano..."></textarea>
+        <textarea id="planJsonInput" class="code-box" placeholder="Cola aqui o JSON do plano..."></textarea>
         <div style="display: flex; gap: 8px; margin-top: 8px;">
           <button class="primary-btn small-btn" type="button" onclick="importPlansFromJSON('replace')">Substituir Planos</button>
           <button class="secondary small-btn" type="button" onclick="importPlansFromJSON('append')">Adicionar aos Atuais</button>
@@ -1076,48 +1068,26 @@
       renderHistory();
     }
 
-    function copyHistoryForChat() {
+    function exportEvaluationJSON() {
       const history = getHistoryArray();
-      if (history.length === 0) {
-        alert('Ainda não existem treinos submetidos para exportar.');
-        return;
-      }
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        plans: workoutPlans,
+        history: [...history].reverse()
+      };
 
-      const ordered = [...history].reverse();
-      const blocks = ['=== REGISTO DE TREINOS PARA AVALIAÇÃO ===', ''];
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const today = new Date().toISOString().split('T')[0];
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
 
-      ordered.forEach(sess => {
-        const weekInfo = sess.week ? ` (${sess.week})` : '';
-        blocks.push(`DATA: ${sess.date}${weekInfo} | TREINO: ${sess.planName}`);
-        (sess.exercises || []).forEach(ex => {
-          const parts = [];
-          if (ex.load) parts.push(`Carga: ${ex.load}`);
-          if (ex.reps) parts.push(`Reps: ${ex.reps}`);
-          if (ex.note) parts.push(`Nota: ${ex.note}`);
-          blocks.push(`- ${ex.name} [${ex.target}] -> ${parts.length ? parts.join(' | ') : 'Não preenchido'}`);
-        });
-        if (sess.generalNote) {
-          blocks.push(`Nota da sessão: ${sess.generalNote}`);
-        }
-        blocks.push('');
-      });
-
-      const text = blocks.join('\n');
-      const box = document.getElementById('exportPreviewBox');
-      box.value = text;
-      box.classList.remove('hidden');
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => {
-          alert('Resumo copiado! Agora podes colar diretamente no chat.');
-        }).catch(() => {
-          box.select();
-          alert('Resumo gerado na caixa abaixo. Seleciona e copia o texto.');
-        });
-      } else {
-        box.select();
-        alert('Resumo gerado na caixa abaixo. Seleciona e copia o texto.');
-      }
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `treinos-avaliacao-${today}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function triggerPlanFilePicker(mode = 'replace') {
@@ -1141,6 +1111,17 @@
       reader.readAsText(file);
     }
 
+    function normalizePlansList(rawPlans) {
+      return rawPlans.map((p, idx) => ({
+        id: p.id || `plan-${Date.now()}-${idx}`,
+        name: p.name || `Treino ${idx + 1}`,
+        exercises: Array.isArray(p.exercises) ? p.exercises.map(e => ({
+          name: e.name || 'Exercício',
+          target: e.target || '3 × 10–12'
+        })) : []
+      }));
+    }
+
     function applyPlanJsonString(raw, mode) {
       const trimmed = String(raw || '').trim();
       if (!trimmed) {
@@ -1150,19 +1131,15 @@
 
       try {
         const parsed = JSON.parse(trimmed);
-        if (!Array.isArray(parsed) || parsed.length === 0) {
-          throw new Error('O JSON tem de ser uma lista de treinos não vazia.');
+        const plansSource = Array.isArray(parsed)
+          ? parsed
+          : (parsed && Array.isArray(parsed.plans) ? parsed.plans : null);
+
+        if (!plansSource || plansSource.length === 0) {
+          throw new Error('O JSON tem de conter uma lista de treinos não vazia.');
         }
 
-        const formatted = parsed.map((p, idx) => ({
-          id: p.id || `plan-${Date.now()}-${idx}`,
-          name: p.name || `Treino ${idx + 1}`,
-          exercises: Array.isArray(p.exercises) ? p.exercises.map(e => ({
-            name: e.name || 'Exercício',
-            target: e.target || '3 × 10–12'
-          })) : []
-        }));
-
+        const formatted = normalizePlansList(plansSource);
         workoutPlans = mode === 'replace' ? formatted : workoutPlans.concat(formatted);
         currentDraft.planId = formatted[0].id;
         savePlans();
