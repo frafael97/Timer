@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timer-treino-v3';
+const CACHE_NAME = 'timer-treino-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ self.addEventListener('activate', (event) => {
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
+  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
