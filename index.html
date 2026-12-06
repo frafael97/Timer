@@ -626,13 +626,15 @@
     <div class="panel">
       <div class="section-title">2. Gerir & Importar Novos Planos</div>
       <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 10px;">
-        Quando mudares de fase, cria um novo treino aqui ou cola o código JSON do novo plano gerado no chat.
+        Escolhe diretamente o ficheiro JSON do plano (ex.: Fase 3) sem precisares de copiar e colar.
       </p>
       <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+        <button class="primary-btn small-btn" type="button" onclick="triggerPlanFilePicker('replace')">Escolher Ficheiro JSON</button>
         <button class="secondary small-btn" type="button" onclick="openPlanEditor(true)">+ Novo Treino Manual</button>
-        <button class="secondary small-btn" type="button" onclick="toggleImportBox()">Importar Plano (JSON)</button>
+        <button class="secondary small-btn" type="button" onclick="toggleImportBox()">Colar JSON Manual</button>
         <button class="secondary small-btn" type="button" onclick="exportPlansJSON()">Exportar Planos Atuais</button>
       </div>
+      <input type="file" id="planFileInput" accept=".json,application/json" style="display:none;" onchange="handlePlanFileImport(event)">
 
       <div id="importBox" class="hidden">
         <textarea id="planJsonInput" class="code-box" placeholder="Cola aqui o JSON do novo plano..."></textarea>
@@ -719,6 +721,7 @@
     let workoutPlans = [];
     let currentDraft = { planId: '', week: '', date: '', generalNote: '', entries: {} };
     let editingNewPlan = false;
+    let fileImportMode = 'replace';
     const expandedHistorySessions = new Set();
 
     function safeStorageGet(key, fallback) {
@@ -1117,6 +1120,62 @@
       }
     }
 
+    function triggerPlanFilePicker(mode = 'replace') {
+      fileImportMode = mode;
+      const input = document.getElementById('planFileInput');
+      input.value = '';
+      input.click();
+    }
+
+    function handlePlanFileImport(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        applyPlanJsonString(String(e.target.result || ''), fileImportMode);
+      };
+      reader.onerror = () => {
+        alert('Não foi possível ler o ficheiro selecionado.');
+      };
+      reader.readAsText(file);
+    }
+
+    function applyPlanJsonString(raw, mode) {
+      const trimmed = String(raw || '').trim();
+      if (!trimmed) {
+        alert('O ficheiro ou texto JSON está vazio.');
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error('O JSON tem de ser uma lista de treinos não vazia.');
+        }
+
+        const formatted = parsed.map((p, idx) => ({
+          id: p.id || `plan-${Date.now()}-${idx}`,
+          name: p.name || `Treino ${idx + 1}`,
+          exercises: Array.isArray(p.exercises) ? p.exercises.map(e => ({
+            name: e.name || 'Exercício',
+            target: e.target || '3 × 10–12'
+          })) : []
+        }));
+
+        workoutPlans = mode === 'replace' ? formatted : workoutPlans.concat(formatted);
+        currentDraft.planId = formatted[0].id;
+        savePlans();
+        saveDraft();
+        document.getElementById('importBox').classList.add('hidden');
+        document.getElementById('planJsonInput').value = '';
+        alert('Plano importado com sucesso!');
+        switchView('log');
+      } catch (err) {
+        alert('Erro ao ler o JSON: ' + err.message);
+      }
+    }
+
     function toggleImportBox() {
       document.getElementById('importBox').classList.toggle('hidden');
       document.getElementById('planEditorBox').classList.add('hidden');
@@ -1131,31 +1190,7 @@
     }
 
     function importPlansFromJSON(mode) {
-      const raw = document.getElementById('planJsonInput').value.trim();
-      if (!raw) return;
-
-      try {
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error('O JSON tem de ser uma lista de treinos.');
-
-        const formatted = parsed.map((p, idx) => ({
-          id: p.id || `plan-${Date.now()}-${idx}`,
-          name: p.name || `Treino ${idx + 1}`,
-          exercises: Array.isArray(p.exercises) ? p.exercises.map(e => ({
-            name: e.name || 'Exercício',
-            target: e.target || '3 × 10–12'
-          })) : []
-        }));
-
-        workoutPlans = mode === 'replace' ? formatted : workoutPlans.concat(formatted);
-        savePlans();
-        document.getElementById('importBox').classList.add('hidden');
-        document.getElementById('planJsonInput').value = '';
-        alert('Planos importados com sucesso!');
-        switchView('log');
-      } catch (err) {
-        alert('Erro ao ler o JSON: ' + err.message);
-      }
+      applyPlanJsonString(document.getElementById('planJsonInput').value, mode);
     }
 
     function openPlanEditor(isNew) {
@@ -1639,7 +1674,7 @@
     switchMode('simple');
     renderCustomPresets();
 
-   if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+    if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
           .then((reg) => reg.update())
