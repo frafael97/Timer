@@ -418,6 +418,12 @@
       cursor: pointer;
     }
 
+    .history-link-btn.save-btn {
+      background: #10b981;
+      border-color: #10b981;
+      color: #052e16;
+    }
+
     .history-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -436,7 +442,7 @@
     .history-modal-card {
       width: 100%;
       max-width: 540px;
-      max-height: 82vh;
+      max-height: 84vh;
       overflow-y: auto;
       background: #1e293b;
       color: var(--text);
@@ -459,6 +465,25 @@
       font-size: 0.88rem;
       line-height: 1.45;
       color: var(--muted);
+    }
+
+    .modal-edit-ex {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .modal-edit-ex-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .modal-edit-ex input {
+      font-size: 0.85rem;
+      padding: 7px 9px;
     }
 
     .confirm-modal-backdrop {
@@ -649,9 +674,9 @@
   <!-- ==================== VISTA 3: HISTÓRICO & GESTÃO DE PLANOS ==================== -->
   <section id="viewHistory" class="view hidden">
     <div class="panel">
-      <div class="section-title">1. Importar Plano & Exportar para Avaliação</div>
+      <div class="section-title">1. Importar Plano / Backup & Exportar</div>
       <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 10px;">
-        Importa o ficheiro JSON do plano, regista os treinos e exporta um ficheiro JSON com tudo para anexares aqui no chat.
+        Importa o ficheiro JSON do plano ou de backup (repõe planos e histórico), e exporta tudo para avaliação.
       </p>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button class="primary-btn small-btn" type="button" onclick="triggerPlanFilePicker('replace')">Escolher Ficheiro JSON</button>
@@ -679,19 +704,22 @@
     <div id="historyListContainer"></div>
   </section>
 
+  <!-- ==================== MODAL: LER COMPLETO / EDITAR SESSÃO ==================== -->
   <div id="historyModal" class="history-modal-backdrop" onclick="if(event.target===this) closeHistoryModal()">
     <div class="history-modal-card">
       <div class="history-modal-header">
         <strong id="historyModalTitle">Registo de Treino</strong>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="history-link-btn" onclick="copyHistoryModalText()">Copiar</button>
+          <button type="button" id="historyModalEditBtn" class="history-link-btn" onclick="toggleHistoryModalEdit()">Editar</button>
           <button type="button" class="remove-btn" style="padding: 4px 10px; font-size: 0.8rem;" onclick="closeHistoryModal()">Fechar</button>
         </div>
       </div>
       <div id="historyModalBody" class="history-modal-body"></div>
+      <div id="historyModalEditForm" class="hidden"></div>
     </div>
   </div>
 
+  <!-- ==================== MODAL: CONFIRMAR APAGAR HISTÓRICO ==================== -->
   <div id="clearHistoryModal" class="confirm-modal-backdrop" onclick="if(event.target===this) closeClearHistoryModal()">
     <div class="confirm-modal-card">
       <div class="confirm-modal-text">Tem a certeza que quer apagar o histórico?</div>
@@ -748,6 +776,8 @@
     let currentDraft = { planId: '', week: '', date: '', generalNote: '', entries: {} };
     let editingNewPlan = false;
     let fileImportMode = 'replace';
+    let activeHistoryModalIdx = -1;
+    let isEditingHistoryModal = false;
     const expandedHistorySessions = new Set();
 
     function safeStorageGet(key, fallback) {
@@ -1040,7 +1070,7 @@
         const weekTag = sess.week ? ` · ${escapeHtml(sess.week)}` : '';
         const exercises = sess.exercises || [];
 
-        const previewLines = exercises.slice(0, 2).map(e =>
+        const previewLines = exercises.slice(0, 1).map(e =>
           `<div class="history-line">${escapeHtml(formatSessionLine(e))}</div>`
         ).join('');
 
@@ -1088,22 +1118,117 @@
       const history = getHistoryArray();
       const sess = history[idx];
       if (!sess) return;
-      const weekTag = sess.week ? ` · ${sess.week}` : '';
-      document.getElementById('historyModalTitle').textContent = `${sess.date}${weekTag} — ${sess.planName}`;
-      document.getElementById('historyModalBody').textContent = buildSessionPlainText(sess);
+      activeHistoryModalIdx = idx;
+      isEditingHistoryModal = false;
+      renderHistoryModalContent();
       document.getElementById('historyModal').classList.add('open');
     }
 
-    function closeHistoryModal() {
-      document.getElementById('historyModal').classList.remove('open');
+    function renderHistoryModalContent() {
+      const history = getHistoryArray();
+      const sess = history[activeHistoryModalIdx];
+      if (!sess) return;
+
+      const weekTag = sess.week ? ` · ${sess.week}` : '';
+      document.getElementById('historyModalTitle').textContent = `${sess.date}${weekTag} — ${sess.planName}`;
+
+      const editBtn = document.getElementById('historyModalEditBtn');
+      const bodyEl = document.getElementById('historyModalBody');
+      const formEl = document.getElementById('historyModalEditForm');
+
+      if (!isEditingHistoryModal) {
+        editBtn.textContent = 'Editar';
+        editBtn.classList.remove('save-btn');
+        bodyEl.textContent = buildSessionPlainText(sess);
+        bodyEl.classList.remove('hidden');
+        formEl.classList.add('hidden');
+        formEl.innerHTML = '';
+        return;
+      }
+
+      editBtn.textContent = 'Guardar';
+      editBtn.classList.add('save-btn');
+      bodyEl.classList.add('hidden');
+      formEl.classList.remove('hidden');
+
+      const exRows = (sess.exercises || []).map((ex, i) => {
+        const isCond = isConditioningExercise(ex);
+        const fieldsHtml = isCond
+          ? `<input type="text" class="m-ex-reps" placeholder="Tempo / Reps / Detalhe" value="${escapeHtml(ex.reps)}">`
+          : `
+            <div class="log-fields" style="margin-bottom:6px;">
+              <input type="text" class="m-ex-load" placeholder="Carga" value="${escapeHtml(ex.load)}">
+              <input type="text" class="m-ex-reps" placeholder="Reps / Séries" value="${escapeHtml(ex.reps)}">
+            </div>
+          `;
+        return `
+          <div class="modal-edit-ex" data-ex-idx="${i}">
+            <div class="modal-edit-ex-title">${i + 1}. ${escapeHtml(ex.name)}</div>
+            ${fieldsHtml}
+            <input type="text" class="m-ex-note" style="margin-top:${isCond ? '6px' : '0'};" placeholder="Nota" value="${escapeHtml(ex.note)}">
+          </div>
+        `;
+      }).join('');
+
+      formEl.innerHTML = `
+        <div class="grid-inputs" style="margin-bottom:10px;">
+          <div class="input-group">
+            <label for="mEditWeek">Semana / Sessão</label>
+            <input type="text" id="mEditWeek" value="${escapeHtml(sess.week || '')}">
+          </div>
+          <div class="input-group">
+            <label for="mEditDate">Data</label>
+            <input type="date" id="mEditDate" value="${escapeHtml(sess.date || '')}">
+          </div>
+        </div>
+        ${exRows}
+        <div class="input-group" style="margin-top:8px;">
+          <label for="mEditGeneralNote">Nota geral da sessão</label>
+          <input type="text" id="mEditGeneralNote" value="${escapeHtml(sess.generalNote || '')}">
+        </div>
+      `;
     }
 
-    function copyHistoryModalText() {
-      const text = document.getElementById('historyModalBody').textContent || '';
-      if (!text) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => alert('Registo copiado!'));
+    function toggleHistoryModalEdit() {
+      if (!isEditingHistoryModal) {
+        isEditingHistoryModal = true;
+        renderHistoryModalContent();
+        return;
       }
+      saveHistoryModalChanges();
+    }
+
+    function saveHistoryModalChanges() {
+      const history = getHistoryArray();
+      const sess = history[activeHistoryModalIdx];
+      if (!sess) return;
+
+      sess.week = (document.getElementById('mEditWeek')?.value || '').trim();
+      sess.date = (document.getElementById('mEditDate')?.value || sess.date).trim();
+      sess.generalNote = (document.getElementById('mEditGeneralNote')?.value || '').trim();
+
+      const cards = Array.from(document.querySelectorAll('#historyModalEditForm .modal-edit-ex'));
+      cards.forEach((card, i) => {
+        if (!sess.exercises[i]) return;
+        const loadEl = card.querySelector('.m-ex-load');
+        const repsEl = card.querySelector('.m-ex-reps');
+        const noteEl = card.querySelector('.m-ex-note');
+        if (loadEl) sess.exercises[i].load = loadEl.value.trim();
+        if (repsEl) sess.exercises[i].reps = repsEl.value.trim();
+        if (noteEl) sess.exercises[i].note = noteEl.value.trim();
+      });
+
+      history[activeHistoryModalIdx] = sess;
+      safeStorageSet(STORAGE_HISTORY, JSON.stringify(history));
+      isEditingHistoryModal = false;
+      renderHistoryModalContent();
+      renderHistory();
+    }
+
+    function closeHistoryModal() {
+      isEditingHistoryModal = false;
+      activeHistoryModalIdx = -1;
+      document.getElementById('historyModal').classList.remove('open');
     }
 
     function deleteHistorySession(idx) {
@@ -1204,7 +1329,41 @@
         currentDraft.planId = formatted[0].id;
         savePlans();
         saveDraft();
-        alert('Plano importado com sucesso!');
+
+        let restoredHistoryCount = 0;
+        if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.history) && parsed.history.length > 0) {
+          const existingHistory = getHistoryArray();
+          const existingIds = new Set(existingHistory.map(h => h.id).filter(Boolean));
+          const importedNewestFirst = [...parsed.history].reverse().map((item, idx) => ({
+            id: item.id || `sess-imp-${Date.now()}-${idx}`,
+            date: item.date || new Date().toISOString().split('T')[0],
+            week: item.week || '',
+            planName: item.planName || 'Treino Importado',
+            generalNote: item.generalNote || '',
+            exercises: Array.isArray(item.exercises) ? item.exercises.map(ex => ({
+              name: ex.name || 'Exercício',
+              target: ex.target || '',
+              load: ex.load || '',
+              reps: ex.reps || '',
+              note: ex.note || '',
+              done: !!ex.done
+            })) : []
+          }));
+
+          const merged = [
+            ...importedNewestFirst.filter(h => !existingIds.has(h.id)),
+            ...existingHistory
+          ];
+          safeStorageSet(STORAGE_HISTORY, JSON.stringify(merged));
+          restoredHistoryCount = importedNewestFirst.length;
+        }
+
+        renderHistory();
+        alert(
+          restoredHistoryCount > 0
+            ? `Backup importado com sucesso! (${formatted.length} treinos e ${restoredHistoryCount} registos no histórico)`
+            : 'Plano importado com sucesso!'
+        );
         switchView('log');
       } catch (err) {
         alert('Erro ao ler o JSON: ' + err.message);
