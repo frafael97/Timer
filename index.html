@@ -1515,6 +1515,30 @@
       osc.stop(audioCtx.currentTime + duration);
     }
 
+    function speakText(text) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+
+        const utter = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const ptVoice =
+          voices.find(v => v.lang && v.lang.toLowerCase().startsWith('pt-pt')) ||
+          voices.find(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+
+        if (ptVoice) {
+          utter.voice = ptVoice;
+          utter.lang = ptVoice.lang;
+        } else {
+          utter.lang = 'pt-PT';
+        }
+
+        utter.rate = 1.05;
+        utter.volume = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
     async function requestWakeLock() {
       try {
         if ('wakeLock' in navigator) {
@@ -1685,7 +1709,7 @@
         queue = buildQueue();
         stepIndex = 0;
         remaining = queue[0].sec;
-        playPhaseSound(queue[0].type);
+        playPhaseSound(queue[0].type, queue[0].label);
       }
 
       isRunning = true;
@@ -1713,10 +1737,14 @@
       }, 100);
     }
 
-    function playPhaseSound(type) {
-      if (type === 'work') beep(1000, 0.35);
-      else if (type === 'rest') beep(450, 0.35);
-      else beep(700, 0.2);
+    function playPhaseSound(type, customLabel = '') {
+      if (type === 'prep') {
+        speakText('Preparar');
+      } else if (type === 'work') {
+        speakText(customLabel && customLabel !== 'TREINO' ? customLabel : 'Começar');
+      } else if (type === 'rest') {
+        speakText('Descanso');
+      }
     }
 
     function advanceStep() {
@@ -1726,7 +1754,7 @@
         return;
       }
       remaining = queue[stepIndex].sec;
-      playPhaseSound(queue[stepIndex].type);
+      playPhaseSound(queue[stepIndex].type, queue[stepIndex].label);
       if (isRunning) startStepLoop();
       else updateUI(queue[stepIndex].type);
     }
@@ -1741,9 +1769,7 @@
       clearInterval(timerInterval);
       remaining = 0;
       releaseWakeLock();
-      beep(800, 0.15);
-      setTimeout(() => beep(1000, 0.15), 180);
-      setTimeout(() => beep(1200, 0.4), 360);
+      speakText('Fim');
       updateUI('done');
     }
 
@@ -1842,6 +1868,11 @@
     [inpPrep, inpWork, inpRest, inpRounds, inpCPrep, inpCRest, inpCCycles].forEach(el => {
       el.addEventListener('change', resetTimer);
     });
+
+    if ('speechSynthesis' in window && window.speechSynthesis.getVoices) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
 
     loadPlans();
     loadDraft();
