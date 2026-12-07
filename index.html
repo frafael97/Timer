@@ -341,6 +341,10 @@
       margin-bottom: 8px;
     }
 
+    .log-fields.single-field {
+      grid-template-columns: 1fr;
+    }
+
     .log-fields input {
       font-size: 0.9rem;
       padding: 8px;
@@ -775,6 +779,11 @@
         .replace(/>/g, '&gt;');
     }
 
+    function isConditioningExercise(ex) {
+      const text = `${ex?.name || ''} ${ex?.target || ''}`.toLowerCase();
+      return /condicionamento|core|prancha|corda|saco|crunch|abdominais|\babd\b|cardio/.test(text);
+    }
+
     function switchView(view) {
       document.getElementById('viewLog').classList.toggle('hidden', view !== 'log');
       document.getElementById('viewTimer').classList.toggle('hidden', view !== 'timer');
@@ -875,9 +884,26 @@
 
       plan.exercises.forEach((ex, idx) => {
         const entry = currentDraft.entries[plan.id][idx] || { load: '', reps: '', note: '', done: false };
+        const isCond = isConditioningExercise(ex);
         const card = document.createElement('div');
         card.className = `workout-card ${entry.done ? 'done-card' : ''}`;
         card.id = `ex-card-${idx}`;
+
+        const fieldsHtml = isCond
+          ? `
+            <div class="log-fields single-field">
+              <input type="text" placeholder="Tempo / Reps / O que fizeste (ex: 10 min corda + 3×15 crunch)" value="${escapeHtml(entry.reps)}"
+                oninput="updateEntryField('${plan.id}', ${idx}, 'reps', this.value)">
+            </div>
+          `
+          : `
+            <div class="log-fields">
+              <input type="text" placeholder="Carga (ex: 15 / 17,5 / 20 kg)" value="${escapeHtml(entry.load)}"
+                oninput="updateEntryField('${plan.id}', ${idx}, 'load', this.value)">
+              <input type="text" placeholder="Reps / Séries (ex: 3x10)" value="${escapeHtml(entry.reps)}"
+                oninput="updateEntryField('${plan.id}', ${idx}, 'reps', this.value)">
+            </div>
+          `;
 
         card.innerHTML = `
           <div class="ex-title-row">
@@ -887,12 +913,7 @@
             </button>
           </div>
           <div class="ex-target">Meta: ${escapeHtml(ex.target)}</div>
-          <div class="log-fields">
-            <input type="text" placeholder="Carga (ex: 15 / 17,5 / 20 kg)" value="${escapeHtml(entry.load)}"
-              oninput="updateEntryField('${plan.id}', ${idx}, 'load', this.value)">
-            <input type="text" placeholder="Reps / Séries (ex: 3x10)" value="${escapeHtml(entry.reps)}"
-              oninput="updateEntryField('${plan.id}', ${idx}, 'reps', this.value)">
-          </div>
+          ${fieldsHtml}
           <input type="text" class="note-input" placeholder="Nota (ex: tranquilo, última no limite)" value="${escapeHtml(entry.note)}"
             oninput="updateEntryField('${plan.id}', ${idx}, 'note', this.value)">
         `;
@@ -945,10 +966,11 @@
       const planEntries = currentDraft.entries[plan.id] || {};
       const exercisesLog = plan.exercises.map((ex, idx) => {
         const e = planEntries[idx] || {};
+        const isCond = isConditioningExercise(ex);
         return {
           name: ex.name,
           target: ex.target,
-          load: (e.load || '').trim(),
+          load: isCond ? '' : (e.load || '').trim(),
           reps: (e.reps || '').trim(),
           note: (e.note || '').trim(),
           done: !!e.done
