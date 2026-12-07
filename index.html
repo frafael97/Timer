@@ -690,4 +690,999 @@
 
   <div id="clearHistoryModal" class="confirm-modal-backdrop" onclick="if(event.target===this) closeClearHistoryModal()">
     <div class="confirm-modal-card">
-      <div class="confirm
+      <div class="confirm-modal-text">Tem a certeza que quer apagar o histórico?</div>
+      <div class="confirm-modal-actions">
+        <button type="button" class="remove-btn" style="padding: 9px 18px; font-size: 0.88rem;" onclick="confirmClearAllHistory()">Sim</button>
+        <button type="button" class="secondary small-btn" style="padding: 9px 18px; font-size: 0.88rem;" onclick="closeClearHistoryModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_PLANS = [
+      {
+        id: 'fase2-dia-a',
+        name: 'Fase 2 - Dia A: Peito, Ombros & Tríceps',
+        exercises: [
+          { name: 'Supino Inclinado com Halteres', target: '3 × 8–10 (Base: 12,5–15 kg)' },
+          { name: 'Chest Press (Máquina) ou Flexões', target: '3 × 10–12 (Base: 12,5–15 kg)' },
+          { name: 'Elevações Laterais na Polia (Cabo)', target: '3 × 12–15 (Base: 5 kg)' },
+          { name: 'Tríceps à Testa (Barra EZ ou Halteres)', target: '3 × 10–12 (Base: 10–12,5 kg)' },
+          { name: 'Condicionamento Core: Prancha + Corda', target: 'Prancha 3 × 1 min + 5 min Corda' }
+        ]
+      },
+      {
+        id: 'fase2-dia-b',
+        name: 'Fase 2 - Dia B: Costas, Ombros Post. & Bíceps',
+        exercises: [
+          { name: 'Puxada Alta com Pega Neutra/Triângulo', target: '3 × 8–10 (Base: 35–40 kg)' },
+          { name: 'Remada Seated ou Serrote Apoiado', target: '3 × 10–12 (Base: 15–17,5 kg / 40–45 kg)' },
+          { name: 'Crucifixo Inverso Máquina', target: '3 × 12–15 (Base: 12,5–15 kg)' },
+          { name: 'Flexão de Bíceps no Banco Inclinado', target: '3 × 10–12 (Base: 7,5–10 kg)' },
+          { name: 'Condicionamento Core: Crunch Invertido + Saco/Corda', target: 'Crunch 3 × 15 + Saco/Corda' }
+        ]
+      },
+      {
+        id: 'fase2-dia-c',
+        name: 'Fase 2 - Dia C: Pernas Completo & Core',
+        exercises: [
+          { name: 'Prensa de Pernas', target: '3 × 8–10 (Base: 50–60 kg cada lado)' },
+          { name: 'Leg Curl (Sentado ou Deitado)', target: '3 × 10–12 (Base: 35–40 kg)' },
+          { name: 'Extensão de Pernas', target: '3 × 12–15 (Base: 35–40 kg)' },
+          { name: 'Elevação de Gémeos (Prensa ou Máquina)', target: '3 × 15 (Carga moderada)' },
+          { name: 'Combo Core: Prancha + Crunch', target: '3 × 30 Crunch + 3 × 1 min Prancha' }
+        ]
+      }
+    ];
+
+    const STORAGE_PLANS = 'appWorkoutPlans_v4';
+    const STORAGE_DRAFT = 'appWorkoutDraft_v4';
+    const STORAGE_HISTORY = 'appWorkoutHistory_v4';
+    const STORAGE_TIMERS = 'myWorkoutsV2';
+
+    let workoutPlans = [];
+    let currentDraft = { planId: '', week: '', date: '', generalNote: '', entries: {} };
+    let editingNewPlan = false;
+    let fileImportMode = 'replace';
+    const expandedHistorySessions = new Set();
+
+    function safeStorageGet(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeStorageSet(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (e) {}
+    }
+
+    function safeStorageRemove(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function switchView(view) {
+      document.getElementById('viewLog').classList.toggle('hidden', view !== 'log');
+      document.getElementById('viewTimer').classList.toggle('hidden', view !== 'timer');
+      document.getElementById('viewHistory').classList.toggle('hidden', view !== 'history');
+
+      document.getElementById('navLog').classList.toggle('active', view === 'log');
+      document.getElementById('navTimer').classList.toggle('active', view === 'timer');
+      document.getElementById('navHistory').classList.toggle('active', view === 'history');
+
+      if (view === 'history') renderHistory();
+    }
+
+    function loadPlans() {
+      const stored = safeStorageGet(STORAGE_PLANS, '');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            workoutPlans = parsed;
+            return;
+          }
+        } catch (e) {}
+      }
+      workoutPlans = DEFAULT_PLANS.map(p => ({ ...p, exercises: p.exercises.map(x => ({ ...x })) }));
+      savePlans();
+    }
+
+    function savePlans() {
+      safeStorageSet(STORAGE_PLANS, JSON.stringify(workoutPlans));
+      renderPlanSelector();
+    }
+
+    function renderPlanSelector() {
+      const sel = document.getElementById('workoutSelect');
+      sel.innerHTML = '';
+      workoutPlans.forEach(plan => {
+        const opt = document.createElement('option');
+        opt.value = plan.id;
+        opt.textContent = plan.name;
+        sel.appendChild(opt);
+      });
+
+      if (currentDraft.planId && workoutPlans.some(p => p.id === currentDraft.planId)) {
+        sel.value = currentDraft.planId;
+      } else if (workoutPlans.length > 0) {
+        currentDraft.planId = workoutPlans[0].id;
+        sel.value = currentDraft.planId;
+      }
+      renderWorkoutExercises();
+    }
+
+    function selectWorkoutPlan() {
+      const sel = document.getElementById('workoutSelect');
+      currentDraft.planId = sel.value;
+      saveDraft();
+      renderWorkoutExercises();
+    }
+
+    function loadDraft() {
+      const today = new Date().toISOString().split('T')[0];
+      const stored = safeStorageGet(STORAGE_DRAFT, '');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (parsed && typeof parsed === 'object') {
+            currentDraft = {
+              planId: parsed.planId || '',
+              week: parsed.week || '',
+              date: parsed.date || today,
+              generalNote: parsed.generalNote || '',
+              entries: parsed.entries && typeof parsed.entries === 'object' ? parsed.entries : {}
+            };
+          }
+        } catch (e) {}
+      }
+      if (!currentDraft.date) currentDraft.date = today;
+      document.getElementById('sessionWeekInput').value = currentDraft.week || '';
+      document.getElementById('sessionDateInput').value = currentDraft.date;
+      document.getElementById('sessionGeneralNote').value = currentDraft.generalNote || '';
+    }
+
+    function saveDraft() {
+      currentDraft.week = document.getElementById('sessionWeekInput').value;
+      currentDraft.date = document.getElementById('sessionDateInput').value;
+      currentDraft.generalNote = document.getElementById('sessionGeneralNote').value;
+      safeStorageSet(STORAGE_DRAFT, JSON.stringify(currentDraft));
+    }
+
+    function renderWorkoutExercises() {
+      const container = document.getElementById('workoutExercisesContainer');
+      container.innerHTML = '';
+      const plan = workoutPlans.find(p => p.id === currentDraft.planId);
+      if (!plan) return;
+
+      if (!currentDraft.entries[plan.id]) {
+        currentDraft.entries[plan.id] = {};
+      }
+
+      plan.exercises.forEach((ex, idx) => {
+        const entry = currentDraft.entries[plan.id][idx] || { load: '', reps: '', note: '', done: false };
+        const card = document.createElement('div');
+        card.className = `workout-card ${entry.done ? 'done-card' : ''}`;
+        card.id = `ex-card-${idx}`;
+
+        card.innerHTML = `
+          <div class="ex-title-row">
+            <div class="ex-name">${idx + 1}. ${escapeHtml(ex.name)}</div>
+            <button class="check-toggle ${entry.done ? 'checked' : ''}" type="button" onclick="toggleExerciseDone('${plan.id}', ${idx})">
+              ${entry.done ? '✓ Feito' : 'Registar'}
+            </button>
+          </div>
+          <div class="ex-target">Meta: ${escapeHtml(ex.target)}</div>
+          <div class="log-fields">
+            <input type="text" placeholder="Carga (ex: 15 / 17,5 / 20 kg)" value="${escapeHtml(entry.load)}"
+              oninput="updateEntryField('${plan.id}', ${idx}, 'load', this.value)">
+            <input type="text" placeholder="Reps / Séries (ex: 3x10)" value="${escapeHtml(entry.reps)}"
+              oninput="updateEntryField('${plan.id}', ${idx}, 'reps', this.value)">
+          </div>
+          <input type="text" class="note-input" placeholder="Nota (ex: tranquilo, última no limite)" value="${escapeHtml(entry.note)}"
+            oninput="updateEntryField('${plan.id}', ${idx}, 'note', this.value)">
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function updateEntryField(planId, idx, field, value) {
+      if (!currentDraft.entries[planId]) currentDraft.entries[planId] = {};
+      if (!currentDraft.entries[planId][idx]) {
+        currentDraft.entries[planId][idx] = { load: '', reps: '', note: '', done: false };
+      }
+      currentDraft.entries[planId][idx][field] = value;
+      saveDraft();
+    }
+
+    function toggleExerciseDone(planId, idx) {
+      if (!currentDraft.entries[planId]) currentDraft.entries[planId] = {};
+      if (!currentDraft.entries[planId][idx]) {
+        currentDraft.entries[planId][idx] = { load: '', reps: '', note: '', done: false };
+      }
+      currentDraft.entries[planId][idx].done = !currentDraft.entries[planId][idx].done;
+      saveDraft();
+      renderWorkoutExercises();
+    }
+
+    function clearCurrentDraft() {
+      if (!confirm('Limpar os valores preenchidos neste treino?')) return;
+      const planId = currentDraft.planId;
+      currentDraft.entries[planId] = {};
+      document.getElementById('sessionGeneralNote').value = '';
+      saveDraft();
+      renderWorkoutExercises();
+    }
+
+    function getHistoryArray() {
+      try {
+        const parsed = JSON.parse(safeStorageGet(STORAGE_HISTORY, '[]'));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function submitWorkoutSession() {
+      saveDraft();
+      const plan = workoutPlans.find(p => p.id === currentDraft.planId);
+      if (!plan) return;
+
+      const planEntries = currentDraft.entries[plan.id] || {};
+      const exercisesLog = plan.exercises.map((ex, idx) => {
+        const e = planEntries[idx] || {};
+        return {
+          name: ex.name,
+          target: ex.target,
+          load: (e.load || '').trim(),
+          reps: (e.reps || '').trim(),
+          note: (e.note || '').trim(),
+          done: !!e.done
+        };
+      });
+
+      const hasAnyData = exercisesLog.some(e => e.load || e.reps || e.note || e.done);
+      if (!hasAnyData && !confirm('Nenhum campo foi preenchido. Queres submeter mesmo assim?')) {
+        return;
+      }
+
+      const history = getHistoryArray();
+      history.unshift({
+        id: 'sess-' + Date.now(),
+        date: currentDraft.date || new Date().toISOString().split('T')[0],
+        week: currentDraft.week || '',
+        planName: plan.name,
+        generalNote: currentDraft.generalNote || '',
+        exercises: exercisesLog
+      });
+
+      safeStorageSet(STORAGE_HISTORY, JSON.stringify(history));
+
+      currentDraft.entries[plan.id] = {};
+      currentDraft.generalNote = '';
+      document.getElementById('sessionGeneralNote').value = '';
+      saveDraft();
+      renderWorkoutExercises();
+
+      alert('Treino submetido e guardado no Histórico!');
+    }
+
+    function formatSessionLine(e) {
+      const details = [e.load, e.reps, e.note].filter(Boolean).join(' | ');
+      return `• ${e.name}: ${details || 'Sem registo'}`;
+    }
+
+    function buildSessionPlainText(sess) {
+      const weekPart = sess.week ? ` · ${sess.week}` : '';
+      const lines = [
+        `${sess.date}${weekPart} — ${sess.planName}`,
+        ...(sess.exercises || []).map(formatSessionLine)
+      ];
+      if (sess.generalNote) {
+        lines.push(`Nota geral: ${sess.generalNote}`);
+      }
+      return lines.join('\n');
+    }
+
+    function renderHistory() {
+      const history = getHistoryArray();
+      document.getElementById('historyCount').textContent = history.length;
+      const container = document.getElementById('historyListContainer');
+      container.innerHTML = '';
+
+      if (history.length === 0) {
+        container.innerHTML = '<div class="history-item" style="color: var(--muted);">Ainda não submeteste nenhum treino.</div>';
+        return;
+      }
+
+      history.forEach((sess, idx) => {
+        const sessionKey = sess.id || String(idx);
+        const isExpanded = expandedHistorySessions.has(sessionKey);
+        const div = document.createElement('div');
+        div.className = 'history-item';
+
+        const weekTag = sess.week ? ` · ${escapeHtml(sess.week)}` : '';
+        const exercises = sess.exercises || [];
+
+        const previewLines = exercises.slice(0, 2).map(e =>
+          `<div class="history-line">${escapeHtml(formatSessionLine(e))}</div>`
+        ).join('');
+
+        const fullLines = exercises.map(e => {
+          const details = [e.load, e.reps, e.note].filter(Boolean).map(escapeHtml).join(' | ');
+          return `<div class="history-line">• <strong>${escapeHtml(e.name)}:</strong> ${details || 'Sem registo'}</div>`;
+        }).join('');
+
+        const generalHtml = sess.generalNote
+          ? `<div class="history-line" style="margin-top:4px;"><em>Nota geral: ${escapeHtml(sess.generalNote)}</em></div>`
+          : '';
+
+        div.innerHTML = `
+          <div class="history-top">
+            <span>${escapeHtml(sess.date)}${weekTag} — ${escapeHtml(sess.planName)}</span>
+            <button class="remove-btn" type="button" style="padding: 2px 8px; font-size: 0.78rem;" onclick="deleteHistorySession(${idx})">×</button>
+          </div>
+          ${isExpanded
+            ? `${fullLines}${generalHtml}`
+            : `<div class="history-preview">${previewLines || '<div class="history-line">Sem exercícios registados</div>'}</div>`
+          }
+          <div class="history-actions">
+            <button class="history-link-btn" type="button" onclick="toggleHistoryExpand('${escapeHtml(sessionKey)}')">
+              ${isExpanded ? 'Ver menos' : 'Ver mais'}
+            </button>
+            <button class="history-link-btn" type="button" onclick="openHistoryModal(${idx})">
+              Ler completo
+            </button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function toggleHistoryExpand(sessionKey) {
+      if (expandedHistorySessions.has(sessionKey)) {
+        expandedHistorySessions.delete(sessionKey);
+      } else {
+        expandedHistorySessions.add(sessionKey);
+      }
+      renderHistory();
+    }
+
+    function openHistoryModal(idx) {
+      const history = getHistoryArray();
+      const sess = history[idx];
+      if (!sess) return;
+      const weekTag = sess.week ? ` · ${sess.week}` : '';
+      document.getElementById('historyModalTitle').textContent = `${sess.date}${weekTag} — ${sess.planName}`;
+      document.getElementById('historyModalBody').textContent = buildSessionPlainText(sess);
+      document.getElementById('historyModal').classList.add('open');
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.remove('open');
+    }
+
+    function copyHistoryModalText() {
+      const text = document.getElementById('historyModalBody').textContent || '';
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => alert('Registo copiado!'));
+      }
+    }
+
+    function deleteHistorySession(idx) {
+      if (!confirm('Apagar esta sessão do histórico?')) return;
+      const history = getHistoryArray();
+      history.splice(idx, 1);
+      safeStorageSet(STORAGE_HISTORY, JSON.stringify(history));
+      renderHistory();
+    }
+
+    function openClearHistoryModal() {
+      document.getElementById('clearHistoryModal').classList.add('open');
+    }
+
+    function closeClearHistoryModal() {
+      document.getElementById('clearHistoryModal').classList.remove('open');
+    }
+
+    function confirmClearAllHistory() {
+      safeStorageRemove(STORAGE_HISTORY);
+      closeClearHistoryModal();
+      renderHistory();
+    }
+
+    function exportEvaluationJSON() {
+      const history = getHistoryArray();
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        plans: workoutPlans,
+        history: [...history].reverse()
+      };
+
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const today = new Date().toISOString().split('T')[0];
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `treinos-avaliacao-${today}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function triggerPlanFilePicker(mode = 'replace') {
+      fileImportMode = mode;
+      const input = document.getElementById('planFileInput');
+      input.value = '';
+      input.click();
+    }
+
+    function handlePlanFileImport(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        applyPlanJsonString(String(e.target.result || ''), fileImportMode);
+      };
+      reader.onerror = () => {
+        alert('Não foi possível ler o ficheiro selecionado.');
+      };
+      reader.readAsText(file);
+    }
+
+    function normalizePlansList(rawPlans) {
+      return rawPlans.map((p, idx) => ({
+        id: p.id || `plan-${Date.now()}-${idx}`,
+        name: p.name || `Treino ${idx + 1}`,
+        exercises: Array.isArray(p.exercises) ? p.exercises.map(e => ({
+          name: e.name || 'Exercício',
+          target: e.target || '3 × 10–12'
+        })) : []
+      }));
+    }
+
+    function applyPlanJsonString(raw, mode) {
+      const trimmed = String(raw || '').trim();
+      if (!trimmed) {
+        alert('O ficheiro JSON está vazio.');
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(trimmed);
+        const plansSource = Array.isArray(parsed)
+          ? parsed
+          : (parsed && Array.isArray(parsed.plans) ? parsed.plans : null);
+
+        if (!plansSource || plansSource.length === 0) {
+          throw new Error('O JSON tem de conter uma lista de treinos não vazia.');
+        }
+
+        const formatted = normalizePlansList(plansSource);
+        workoutPlans = mode === 'replace' ? formatted : workoutPlans.concat(formatted);
+        currentDraft.planId = formatted[0].id;
+        savePlans();
+        saveDraft();
+        alert('Plano importado com sucesso!');
+        switchView('log');
+      } catch (err) {
+        alert('Erro ao ler o JSON: ' + err.message);
+      }
+    }
+
+    function openPlanEditor(isNew) {
+      editingNewPlan = isNew;
+      switchView('history');
+      const editor = document.getElementById('planEditorBox');
+      editor.classList.remove('hidden');
+
+      const nameInput = document.getElementById('editPlanName');
+      const list = document.getElementById('editPlanExercisesList');
+      list.innerHTML = '';
+
+      if (isNew) {
+        nameInput.value = '';
+        addPlanExerciseEditorRow('', '');
+      } else {
+        const plan = workoutPlans.find(p => p.id === currentDraft.planId);
+        if (!plan) return;
+        nameInput.value = plan.name;
+        plan.exercises.forEach(ex => addPlanExerciseEditorRow(ex.name, ex.target));
+      }
+    }
+
+    function closePlanEditor() {
+      document.getElementById('planEditorBox').classList.add('hidden');
+    }
+
+    function addPlanExerciseEditorRow(name = '', target = '') {
+      const list = document.getElementById('editPlanExercisesList');
+      const row = document.createElement('div');
+      row.className = 'plan-edit-ex';
+      row.innerHTML = `
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input type="text" class="ed-ex-name" placeholder="Nome do exercício" value="${escapeHtml(name)}">
+          <button class="remove-btn" type="button" style="padding: 9px 12px;" onclick="this.closest('.plan-edit-ex').remove()">×</button>
+        </div>
+        <div style="margin-top:6px;">
+          <input type="text" class="ed-ex-target" placeholder="Meta (ex: 3 × 10–12 | Base: 20 kg)" value="${escapeHtml(target)}">
+        </div>
+      `;
+      list.appendChild(row);
+    }
+
+    function saveEditedPlan() {
+      const name = document.getElementById('editPlanName').value.trim();
+      if (!name) {
+        alert('Dá um nome ao treino.');
+        return;
+      }
+
+      const rows = Array.from(document.querySelectorAll('#editPlanExercisesList .plan-edit-ex'));
+      const exercises = rows.map(r => ({
+        name: r.querySelector('.ed-ex-name').value.trim(),
+        target: r.querySelector('.ed-ex-target').value.trim() || '3 × 10–12'
+      })).filter(e => e.name);
+
+      if (exercises.length === 0) {
+        alert('Adiciona pelo menos um exercício.');
+        return;
+      }
+
+      if (editingNewPlan) {
+        const newId = 'plan-' + Date.now();
+        workoutPlans.push({ id: newId, name, exercises });
+        currentDraft.planId = newId;
+      } else {
+        const idx = workoutPlans.findIndex(p => p.id === currentDraft.planId);
+        if (idx !== -1) {
+          workoutPlans[idx].name = name;
+          workoutPlans[idx].exercises = exercises;
+        }
+      }
+
+      savePlans();
+      saveDraft();
+      closePlanEditor();
+      switchView('log');
+    }
+
+    function deleteCurrentPlan() {
+      if (workoutPlans.length <= 1) {
+        alert('Tens de manter pelo menos um plano.');
+        return;
+      }
+      if (!confirm('Apagar este plano de treino?')) return;
+      workoutPlans = workoutPlans.filter(p => p.id !== currentDraft.planId);
+      currentDraft.planId = workoutPlans[0].id;
+      savePlans();
+      saveDraft();
+      closePlanEditor();
+      switchView('log');
+    }
+
+    ['sessionWeekInput', 'sessionDateInput', 'sessionGeneralNote'].forEach(id => {
+      document.getElementById(id).addEventListener('input', saveDraft);
+    });
+
+    // ==================== TIMER ====================
+    let mode = 'simple';
+    let queue = [];
+    let stepIndex = 0;
+    let isRunning = false;
+    let remaining = 60;
+    let endTime = 0;
+    let timerInterval = null;
+    let wakeLock = null;
+    let audioCtx = null;
+
+    const elBody = document.body;
+    const elPhase = document.getElementById('phaseLabel');
+    const elNext = document.getElementById('nextLabel');
+    const elTime = document.getElementById('timeLeft');
+    const elRound = document.getElementById('roundInfo');
+    const elStartBtn = document.getElementById('startPauseBtn');
+    const elSkipBtn = document.getElementById('skipBtn');
+    const elSetup = document.getElementById('setupPanel');
+    const elWake = document.getElementById('wakeStatus');
+
+    const inpPrep = document.getElementById('prepInput');
+    const inpWork = document.getElementById('workInput');
+    const inpRest = document.getElementById('restInput');
+    const inpRounds = document.getElementById('roundsInput');
+
+    const inpCPrep = document.getElementById('cPrepInput');
+    const inpCRest = document.getElementById('cRestInput');
+    const inpCCycles = document.getElementById('cCyclesInput');
+    const elExList = document.getElementById('exerciseList');
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function beep(freq = 800, duration = 0.15) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          elWake.textContent = 'Ecrã: sempre ligado';
+          wakeLock.addEventListener('release', () => {
+            elWake.textContent = 'Ecrã: normal';
+          });
+        }
+      } catch (err) {
+        elWake.textContent = 'Ecrã: bloqueio automático ativo';
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release();
+        wakeLock = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isRunning) requestWakeLock();
+    });
+
+    function switchMode(newMode) {
+      mode = newMode;
+      document.getElementById('tabSimple').classList.toggle('active', mode === 'simple');
+      document.getElementById('tabCircuit').classList.toggle('active', mode === 'circuit');
+      document.getElementById('simpleConfig').classList.toggle('hidden', mode !== 'simple');
+      document.getElementById('circuitConfig').classList.toggle('hidden', mode !== 'circuit');
+      resetTimer();
+    }
+
+    function addExerciseRow(name = '', seconds = 40) {
+      const row = document.createElement('div');
+      row.className = 'exercise-row';
+      row.innerHTML = `
+        <input type="text" placeholder="Ex: Saco de boxe" value="${escapeHtml(name)}" oninput="resetTimer()">
+        <input type="number" min="1" value="${seconds}" oninput="resetTimer()">
+        <button class="remove-btn" type="button" onclick="removeExerciseRow(this)">×</button>
+      `;
+      elExList.appendChild(row);
+      resetTimer();
+    }
+
+    function removeExerciseRow(btn) {
+      if (elExList.children.length <= 1) return;
+      btn.parentElement.remove();
+      resetTimer();
+    }
+
+    function getCircuitExercises() {
+      const rows = Array.from(elExList.querySelectorAll('.exercise-row'));
+      return rows.map((row, idx) => {
+        const name = row.querySelector('input[type="text"]').value.trim() || `Exercício ${idx + 1}`;
+        const sec = Math.max(1, parseInt(row.querySelector('input[type="number"]').value, 10) || 30);
+        return { name, sec };
+      });
+    }
+
+    function loadSampleBoxingCircuit() {
+      inpCPrep.value = 5;
+      inpCRest.value = 15;
+      inpCCycles.value = 3;
+      elExList.innerHTML = '';
+      addExerciseRow('Saco de Boxe', 40);
+      addExerciseRow('Burpees', 30);
+      addExerciseRow('Prancha', 45);
+    }
+
+    function buildQueue() {
+      const steps = [];
+      if (mode === 'simple') {
+        const prep = parseInt(inpPrep.value, 10) || 0;
+        const work = Math.max(1, parseInt(inpWork.value, 10) || 40);
+        const rest = parseInt(inpRest.value, 10) || 0;
+        const rounds = Math.max(1, parseInt(inpRounds.value, 10) || 1);
+
+        if (prep > 0) steps.push({ type: 'prep', label: 'PREPARAR', sec: prep, meta: `Ronda 1 / ${rounds}` });
+        for (let r = 1; r <= rounds; r++) {
+          steps.push({ type: 'work', label: 'TREINO', sec: work, meta: `Ronda ${r} / ${rounds}` });
+          if (rest > 0 && r < rounds) {
+            steps.push({ type: 'rest', label: 'DESCANSO', sec: rest, meta: `Ronda ${r} / ${rounds}` });
+          }
+        }
+      } else {
+        const prep = parseInt(inpCPrep.value, 10) || 0;
+        const rest = parseInt(inpCRest.value, 10) || 0;
+        const cycles = Math.max(1, parseInt(inpCCycles.value, 10) || 1);
+        const exercises = getCircuitExercises();
+
+        if (prep > 0) {
+          steps.push({ type: 'prep', label: 'PREPARAR', sec: prep, meta: `Volta 1 / ${cycles} · Ex. 1 / ${exercises.length}` });
+        }
+        for (let c = 1; c <= cycles; c++) {
+          exercises.forEach((ex, idx) => {
+            const isLastOverall = (c === cycles && idx === exercises.length - 1);
+            steps.push({ type: 'work', label: ex.name, sec: ex.sec, meta: `Volta ${c} / ${cycles} · Ex. ${idx + 1} / ${exercises.length}` });
+            if (rest > 0 && !isLastOverall) {
+              steps.push({ type: 'rest', label: 'DESCANSO', sec: rest, meta: `Volta ${c} / ${cycles} · Ex. ${idx + 1} / ${exercises.length}` });
+            }
+          });
+        }
+      }
+      return steps;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = (sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function getNextWorkLabel(fromIndex) {
+      for (let i = fromIndex + 1; i < queue.length; i++) {
+        if (queue[i].type === 'work') return `A seguir: ${queue[i].label} (${queue[i].sec}s)`;
+      }
+      return fromIndex < queue.length - 1 ? 'Última fase!' : '';
+    }
+
+    function updateUI(status = 'idle') {
+      elBody.className = status;
+      elTime.textContent = formatTime(remaining);
+
+      if (status === 'idle') {
+        const preview = buildQueue();
+        const firstWork = preview.find(s => s.type === 'work') || preview[0];
+        elPhase.textContent = 'PRONTO';
+        elNext.textContent = mode === 'circuit' && firstWork ? `Primeiro: ${firstWork.label}` : '';
+        elRound.textContent = firstWork ? firstWork.meta : '';
+        elStartBtn.textContent = 'INICIAR';
+        elSkipBtn.classList.add('hidden');
+        elSetup.classList.remove('hidden');
+        return;
+      }
+
+      if (status === 'done') {
+        elPhase.textContent = 'CONCLUÍDO!';
+        elNext.textContent = 'Bom trabalho!';
+        elStartBtn.textContent = 'INICIAR';
+        elSkipBtn.classList.add('hidden');
+        elSetup.classList.remove('hidden');
+        return;
+      }
+
+      const current = queue[stepIndex];
+      elPhase.textContent = current.label;
+      elNext.textContent = getNextWorkLabel(stepIndex);
+      elRound.textContent = current.meta;
+      elStartBtn.textContent = isRunning ? 'PAUSAR' : 'RETOMAR';
+      elSkipBtn.classList.remove('hidden');
+      elSetup.classList.add('hidden');
+    }
+
+    function toggleTimer() {
+      initAudio();
+
+      if (isRunning) {
+        isRunning = false;
+        clearInterval(timerInterval);
+        releaseWakeLock();
+        updateUI(queue[stepIndex].type);
+        return;
+      }
+
+      if (elBody.className === 'idle' || elBody.className === 'done') {
+        queue = buildQueue();
+        stepIndex = 0;
+        remaining = queue[0].sec;
+        playPhaseSound(queue[0].type);
+      }
+
+      isRunning = true;
+      requestWakeLock();
+      startStepLoop();
+    }
+
+    function startStepLoop() {
+      clearInterval(timerInterval);
+      endTime = Date.now() + remaining * 1000;
+      let lastSecond = remaining;
+      updateUI(queue[stepIndex].type);
+
+      timerInterval = setInterval(() => {
+        const diff = Math.ceil((endTime - Date.now()) / 1000);
+        remaining = Math.max(0, diff);
+
+        if (remaining !== lastSecond) {
+          lastSecond = remaining;
+          if (remaining > 0 && remaining <= 3) beep(600, 0.12);
+        }
+
+        if (remaining <= 0) advanceStep();
+        else updateUI(queue[stepIndex].type);
+      }, 100);
+    }
+
+    function playPhaseSound(type) {
+      if (type === 'work') beep(1000, 0.35);
+      else if (type === 'rest') beep(450, 0.35);
+      else beep(700, 0.2);
+    }
+
+    function advanceStep() {
+      stepIndex++;
+      if (stepIndex >= queue.length) {
+        finishWorkout();
+        return;
+      }
+      remaining = queue[stepIndex].sec;
+      playPhaseSound(queue[stepIndex].type);
+      if (isRunning) startStepLoop();
+      else updateUI(queue[stepIndex].type);
+    }
+
+    function skipStep() {
+      if (!queue.length) return;
+      advanceStep();
+    }
+
+    function finishWorkout() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      remaining = 0;
+      releaseWakeLock();
+      beep(800, 0.15);
+      setTimeout(() => beep(1000, 0.15), 180);
+      setTimeout(() => beep(1200, 0.4), 360);
+      updateUI('done');
+    }
+
+    function resetTimer() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      releaseWakeLock();
+      queue = buildQueue();
+      stepIndex = 0;
+      const firstWork = queue.find(s => s.type === 'work') || queue[0];
+      remaining = firstWork ? firstWork.sec : 60;
+      updateUI('idle');
+    }
+
+    function applySimplePreset(prep, work, rest, rounds) {
+      switchMode('simple');
+      inpPrep.value = prep;
+      inpWork.value = work;
+      inpRest.value = rest;
+      inpRounds.value = rounds;
+      resetTimer();
+    }
+
+    function getSavedTimerPresets() {
+      try {
+        const parsed = JSON.parse(safeStorageGet(STORAGE_TIMERS, '[]'));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCurrentTimerPreset() {
+      const name = prompt('Nome do timer (ex: Saco + Core ou Prancha):');
+      if (!name) return;
+      const saved = getSavedTimerPresets();
+
+      if (mode === 'simple') {
+        saved.push({
+          name, mode: 'simple',
+          prep: parseInt(inpPrep.value, 10) || 0,
+          work: parseInt(inpWork.value, 10) || 40,
+          rest: parseInt(inpRest.value, 10) || 20,
+          rounds: parseInt(inpRounds.value, 10) || 8
+        });
+      } else {
+        saved.push({
+          name, mode: 'circuit',
+          prep: parseInt(inpCPrep.value, 10) || 0,
+          rest: parseInt(inpCRest.value, 10) || 15,
+          cycles: parseInt(inpCCycles.value, 10) || 3,
+          exercises: getCircuitExercises()
+        });
+      }
+
+      safeStorageSet(STORAGE_TIMERS, JSON.stringify(saved));
+      renderCustomPresets();
+    }
+
+    function loadSavedTimerPreset(item) {
+      if (item.mode === 'circuit') {
+        switchMode('circuit');
+        inpCPrep.value = item.prep;
+        inpCRest.value = item.rest;
+        inpCCycles.value = item.cycles;
+        elExList.innerHTML = '';
+        item.exercises.forEach(ex => addExerciseRow(ex.name, ex.sec));
+      } else {
+        applySimplePreset(item.prep, item.work, item.rest, item.rounds);
+      }
+    }
+
+    function deleteSavedTimerPreset(e, idx) {
+      e.stopPropagation();
+      const saved = getSavedTimerPresets();
+      saved.splice(idx, 1);
+      safeStorageSet(STORAGE_TIMERS, JSON.stringify(saved));
+      renderCustomPresets();
+    }
+
+    function renderCustomPresets() {
+      const container = document.getElementById('customPresets');
+      const saved = getSavedTimerPresets();
+      container.innerHTML = '';
+      saved.forEach((p, idx) => {
+        const chip = document.createElement('button');
+        chip.className = 'preset-chip';
+        chip.type = 'button';
+        const tag = p.mode === 'circuit' ? `${p.exercises.length} ex ×${p.cycles}` : `${p.work}/${p.rest} ×${p.rounds}`;
+        chip.innerHTML = `${escapeHtml(p.name)} (${escapeHtml(tag)}) <span style="opacity:0.75;font-weight:800;padding-left:4px;" onclick="deleteSavedTimerPreset(event, ${idx})">×</span>`;
+        chip.onclick = () => loadSavedTimerPreset(p);
+        container.appendChild(chip);
+      });
+    }
+
+    [inpPrep, inpWork, inpRest, inpRounds, inpCPrep, inpCRest, inpCCycles].forEach(el => {
+      el.addEventListener('change', resetTimer);
+    });
+
+    loadPlans();
+    loadDraft();
+    renderPlanSelector();
+    loadSampleBoxingCircuit();
+    switchMode('simple');
+    renderCustomPresets();
+
+    if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+          .then((reg) => reg.update())
+          .catch(() => {});
+      });
+
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+    }
+  </script>
+</body>
+</html>
