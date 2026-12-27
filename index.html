@@ -14,7 +14,7 @@
       --bg-prep: #d97706;
       --bg-work: #059669;
       --bg-rest: #2563eb;
-      --bg-done: #4f46e5;
+      --bg-done: #1d4ed8;
       --card: rgba(255, 255, 255, 0.1);
       --text: #f8fafc;
       --muted: rgba(248, 250, 252, 0.72);
@@ -1501,42 +1501,23 @@
       if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
-    function beep(freq = 800, duration = 0.15) {
+    function tone(freq, duration, delay = 0, type = 'sine', volume = 0.25) {
       if (!audioCtx) return;
+      const startAt = audioCtx.currentTime + delay;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startAt);
+      gain.gain.setValueAtTime(volume, startAt);
+      gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
+      osc.start(startAt);
+      osc.stop(startAt + duration + 0.02);
     }
 
-    function speakText(text) {
-      try {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-
-        const utter = new SpeechSynthesisUtterance(text);
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const ptVoice =
-          voices.find(v => v.lang && v.lang.toLowerCase().startsWith('pt-pt')) ||
-          voices.find(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
-
-        if (ptVoice) {
-          utter.voice = ptVoice;
-          utter.lang = ptVoice.lang;
-        } else {
-          utter.lang = 'pt-PT';
-        }
-
-        utter.rate = 1.05;
-        utter.volume = 1.0;
-        window.speechSynthesis.speak(utter);
-      } catch (e) {}
+    function beep(freq = 800, duration = 0.12) {
+      tone(freq, duration, 0, 'sine', 0.18);
     }
 
     async function requestWakeLock() {
@@ -1709,7 +1690,7 @@
         queue = buildQueue();
         stepIndex = 0;
         remaining = queue[0].sec;
-        playPhaseSound(queue[0].type, queue[0].label);
+        playPhaseSound(queue[0].type);
       }
 
       isRunning = true;
@@ -1737,13 +1718,15 @@
       }, 100);
     }
 
-    function playPhaseSound(type, customLabel = '') {
+    function playPhaseSound(type) {
+      initAudio();
       if (type === 'prep') {
-        speakText('Preparar');
+        tone(700, 0.14, 0);
       } else if (type === 'work') {
-        speakText(customLabel && customLabel !== 'TREINO' ? customLabel : 'Começar');
+        tone(880, 0.12, 0);
+        tone(1175, 0.18, 0.16);
       } else if (type === 'rest') {
-        speakText('Descanso');
+        tone(420, 0.32, 0, 'triangle', 0.3);
       }
     }
 
@@ -1754,7 +1737,7 @@
         return;
       }
       remaining = queue[stepIndex].sec;
-      playPhaseSound(queue[stepIndex].type, queue[stepIndex].label);
+      playPhaseSound(queue[stepIndex].type);
       if (isRunning) startStepLoop();
       else updateUI(queue[stepIndex].type);
     }
@@ -1769,7 +1752,10 @@
       clearInterval(timerInterval);
       remaining = 0;
       releaseWakeLock();
-      speakText('Fim');
+      initAudio();
+      tone(800, 0.14, 0);
+      tone(1000, 0.14, 0.18);
+      tone(1250, 0.35, 0.36);
       updateUI('done');
     }
 
@@ -1868,11 +1854,6 @@
     [inpPrep, inpWork, inpRest, inpRounds, inpCPrep, inpCRest, inpCCycles].forEach(el => {
       el.addEventListener('change', resetTimer);
     });
-
-    if ('speechSynthesis' in window && window.speechSynthesis.getVoices) {
-      window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-    }
 
     loadPlans();
     loadDraft();
