@@ -14,7 +14,7 @@
       --bg-prep: #d97706;
       --bg-work: #059669;
       --bg-rest: #2563eb;
-      --bg-done: #1d4ed8;
+      --bg-done: #0f172a;
       --card: rgba(255, 255, 255, 0.1);
       --text: #f8fafc;
       --muted: rgba(248, 250, 252, 0.72);
@@ -41,7 +41,7 @@
     body.prep { background-color: var(--bg-prep); }
     body.work { background-color: var(--bg-work); }
     body.rest { background-color: var(--bg-rest); }
-    body.done { background-color: var(--bg-done); }
+    body.done { background-color: var(--bg-idle); }
 
     header {
       text-align: center;
@@ -1498,7 +1498,14 @@
 
     function initAudio() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    async function ensureAudioRunning() {
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        try { await audioCtx.resume(); } catch (e) {}
+      }
+      return !!(audioCtx && audioCtx.state === 'running');
     }
 
     function tone(freq, duration, delay = 0, type = 'sine', volume = 0.25) {
@@ -1675,8 +1682,8 @@
       elSetup.classList.add('hidden');
     }
 
-    function toggleTimer() {
-      initAudio();
+    async function toggleTimer() {
+      await ensureAudioRunning();
 
       if (isRunning) {
         isRunning = false;
@@ -1690,7 +1697,7 @@
         queue = buildQueue();
         stepIndex = 0;
         remaining = queue[0].sec;
-        playPhaseSound(queue[0].type);
+        await playPhaseSound(queue[0].type);
       }
 
       isRunning = true;
@@ -1710,7 +1717,9 @@
 
         if (remaining !== lastSecond) {
           lastSecond = remaining;
-          if (remaining > 0 && remaining <= 3) beep(600, 0.12);
+          if (remaining > 0 && remaining <= 3 && audioCtx && audioCtx.state === 'running') {
+            beep(600, 0.12);
+          }
         }
 
         if (remaining <= 0) advanceStep();
@@ -1718,8 +1727,9 @@
       }, 100);
     }
 
-    function playPhaseSound(type) {
-      initAudio();
+    async function playPhaseSound(type) {
+      const ok = await ensureAudioRunning();
+      if (!ok) return;
       if (type === 'prep') {
         tone(700, 0.14, 0);
       } else if (type === 'work') {
@@ -1730,14 +1740,14 @@
       }
     }
 
-    function advanceStep() {
+    async function advanceStep() {
       stepIndex++;
       if (stepIndex >= queue.length) {
-        finishWorkout();
+        await finishWorkout();
         return;
       }
       remaining = queue[stepIndex].sec;
-      playPhaseSound(queue[stepIndex].type);
+      await playPhaseSound(queue[stepIndex].type);
       if (isRunning) startStepLoop();
       else updateUI(queue[stepIndex].type);
     }
@@ -1747,15 +1757,17 @@
       advanceStep();
     }
 
-    function finishWorkout() {
+    async function finishWorkout() {
       isRunning = false;
       clearInterval(timerInterval);
       remaining = 0;
       releaseWakeLock();
-      initAudio();
-      tone(800, 0.14, 0);
-      tone(1000, 0.14, 0.18);
-      tone(1250, 0.35, 0.36);
+      const ok = await ensureAudioRunning();
+      if (ok) {
+        tone(800, 0.14, 0);
+        tone(1000, 0.14, 0.18);
+        tone(1250, 0.35, 0.36);
+      }
       updateUI('done');
     }
 
