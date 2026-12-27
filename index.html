@@ -233,79 +233,18 @@
       font-weight: 700;
     }
 
-    /* ==================== RODAS MIN : SEG ==================== */
-    .wheel-picker {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      height: 108px;
-      background: rgba(0, 0, 0, 0.28);
-      border-radius: 14px;
-      padding: 0 6px;
-      overflow: hidden;
-    }
-
-    .wheel-picker.compact {
-      height: 84px;
-      border-radius: 12px;
-      padding: 0 4px;
-    }
-
-    .wheel-highlight {
-      position: absolute;
-      left: 6px;
-      right: 6px;
-      top: 50%;
-      transform: translateY(-50%);
-      height: 34px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.16);
-      border-top: 1px solid rgba(255, 255, 255, 0.25);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
-      pointer-events: none;
-      z-index: 1;
-    }
-
-    .wheel-col {
-      position: relative;
-      z-index: 2;
-      flex: 1;
-      height: 100%;
-      overflow-y: auto;
-      scroll-snap-type: y mandatory;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-      padding: 37px 0;
-    }
-
-    .wheel-picker.compact .wheel-col {
-      padding: 25px 0;
-    }
-
-    .wheel-col::-webkit-scrollbar {
-      display: none;
-    }
-
-    .wheel-item {
-      height: 34px;
-      line-height: 34px;
-      text-align: center;
-      font-size: 0.95rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--muted);
-      scroll-snap-align: center;
-      user-select: none;
-    }
-
-    .wheel-sep {
-      position: relative;
-      z-index: 2;
+    .time-picker-btn {
+      width: 100%;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(0, 0, 0, 0.32);
+      color: var(--text);
+      font-size: 0.98rem;
       font-weight: 800;
-      font-size: 0.95rem;
-      opacity: 0.8;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      text-align: center;
     }
 
     .exercise-list {
@@ -317,7 +256,7 @@
 
     .exercise-row {
       display: grid;
-      grid-template-columns: 1fr 122px 34px;
+      grid-template-columns: 1fr 78px 34px;
       gap: 6px;
       align-items: center;
     }
@@ -499,7 +438,9 @@
       color: #052e16;
     }
 
-    .history-modal-backdrop {
+    .history-modal-backdrop,
+    .confirm-modal-backdrop,
+    .wheel-modal-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(2, 6, 23, 0.78);
@@ -510,7 +451,12 @@
       z-index: 9999;
     }
 
-    .history-modal-backdrop.open {
+    .confirm-modal-backdrop { z-index: 10000; }
+    .wheel-modal-backdrop { z-index: 10001; }
+
+    .history-modal-backdrop.open,
+    .confirm-modal-backdrop.open,
+    .wheel-modal-backdrop.open {
       display: flex;
     }
 
@@ -561,24 +507,10 @@
       padding: 7px 9px;
     }
 
-    .confirm-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.78);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 10000;
-    }
-
-    .confirm-modal-backdrop.open {
-      display: flex;
-    }
-
-    .confirm-modal-card {
+    .confirm-modal-card,
+    .wheel-modal-card {
       width: 100%;
-      max-width: 380px;
+      max-width: 340px;
       background: #1e293b;
       color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.16);
@@ -599,6 +531,75 @@
       display: flex;
       gap: 10px;
       justify-content: center;
+    }
+
+    .wheel-modal-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .wheel-picker {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 162px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 14px;
+      padding: 0 10px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .wheel-highlight {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.16);
+      border-top: 1px solid rgba(255, 255, 255, 0.28);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .wheel-col {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      height: 100%;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding: 61px 0;
+    }
+
+    .wheel-col::-webkit-scrollbar { display: none; }
+
+    .wheel-item {
+      height: 40px;
+      line-height: 40px;
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      scroll-snap-align: center;
+      user-select: none;
+    }
+
+    .wheel-sep {
+      position: relative;
+      z-index: 2;
+      font-weight: 800;
+      font-size: 1.1rem;
+      opacity: 0.85;
     }
 
     .section-title {
@@ -686,18 +687,18 @@
       <div id="simpleConfig">
         <div class="grid-inputs">
           <div class="input-group">
-            <label>Preparação (min:seg)</label>
-            <div id="prepWheel"></div>
+            <label>Preparação</label>
+            <button type="button" class="time-picker-btn" id="prepPickerBtn" onclick="openWheelModal('Preparação', 'prepInput', 'prepPickerBtn', 0)">00:05</button>
             <input type="hidden" id="prepInput" value="5">
           </div>
           <div class="input-group">
-            <label>Treino (min:seg)</label>
-            <div id="workWheel"></div>
+            <label>Treino</label>
+            <button type="button" class="time-picker-btn" id="workPickerBtn" onclick="openWheelModal('Treino', 'workInput', 'workPickerBtn', 1)">01:00</button>
             <input type="hidden" id="workInput" value="60">
           </div>
           <div class="input-group">
-            <label>Descanso (min:seg)</label>
-            <div id="restWheel"></div>
+            <label>Descanso</label>
+            <button type="button" class="time-picker-btn" id="restPickerBtn" onclick="openWheelModal('Descanso', 'restInput', 'restPickerBtn', 0)">00:30</button>
             <input type="hidden" id="restInput" value="30">
           </div>
           <div class="input-group">
@@ -717,13 +718,13 @@
       <div id="circuitConfig" class="hidden">
         <div class="grid-inputs three-cols">
           <div class="input-group">
-            <label>Prep (min:seg)</label>
-            <div id="cPrepWheel"></div>
+            <label>Prep</label>
+            <button type="button" class="time-picker-btn" id="cPrepPickerBtn" onclick="openWheelModal('Preparação', 'cPrepInput', 'cPrepPickerBtn', 0)">00:05</button>
             <input type="hidden" id="cPrepInput" value="5">
           </div>
           <div class="input-group">
-            <label>Descanso (min:seg)</label>
-            <div id="cRestWheel"></div>
+            <label>Descanso</label>
+            <button type="button" class="time-picker-btn" id="cRestPickerBtn" onclick="openWheelModal('Descanso', 'cRestInput', 'cRestPickerBtn', 0)">00:15</button>
             <input type="hidden" id="cRestInput" value="15">
           </div>
           <div class="input-group">
@@ -783,6 +784,24 @@
     <div class="section-title">Treinos Submetidos (<span id="historyCount">0</span>)</div>
     <div id="historyListContainer"></div>
   </section>
+
+  <!-- ==================== MODAL: RODA DE TEMPO ==================== -->
+  <div id="wheelModal" class="wheel-modal-backdrop" onclick="if(event.target===this) closeWheelModal()">
+    <div class="wheel-modal-card">
+      <div class="wheel-modal-title" id="wheelModalTitle">Escolher tempo</div>
+      <div class="wheel-picker">
+        <div class="wheel-highlight"></div>
+        <div class="wheel-col" id="wheelMinCol"></div>
+        <div class="wheel-sep">min</div>
+        <div class="wheel-col" id="wheelSecCol"></div>
+        <div class="wheel-sep">seg</div>
+      </div>
+      <div class="confirm-modal-actions">
+        <button type="button" class="primary-btn small-btn" style="padding: 10px 20px;" onclick="applyWheelModal()">Aplicar</button>
+        <button type="button" class="secondary small-btn" style="padding: 10px 16px;" onclick="closeWheelModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== MODAL: LER COMPLETO / EDITAR SESSÃO ==================== -->
   <div id="historyModal" class="history-modal-backdrop" onclick="if(event.target===this) closeHistoryModal()">
@@ -892,6 +911,13 @@
     function isConditioningExercise(ex) {
       const text = `${ex?.name || ''} ${ex?.target || ''}`.toLowerCase();
       return /condicionamento|core|prancha|corda|saco|crunch|abdominais|\babd\b|cardio/.test(text);
+    }
+
+    function formatLoadWithKg(raw) {
+      const val = String(raw || '').trim();
+      if (!val) return '';
+      if (/\bkg\b/i.test(val)) return val;
+      return `${val} kg`;
     }
 
     function switchView(view) {
@@ -1008,8 +1034,9 @@
           `
           : `
             <div class="log-fields">
-              <input type="text" placeholder="Carga (ex: 15 / 17,5 / 20 kg)" value="${escapeHtml(entry.load)}"
-                oninput="updateEntryField('${plan.id}', ${idx}, 'load', this.value)">
+              <input type="text" placeholder="Carga (ex: 15 / 17,5)" value="${escapeHtml(entry.load)}"
+                oninput="updateEntryField('${plan.id}', ${idx}, 'load', this.value)"
+                onblur="formatDraftLoadField('${plan.id}', ${idx}, this)">
               <input type="text" placeholder="Reps / Séries (ex: 3x10)" value="${escapeHtml(entry.reps)}"
                 oninput="updateEntryField('${plan.id}', ${idx}, 'reps', this.value)">
             </div>
@@ -1038,6 +1065,12 @@
       }
       currentDraft.entries[planId][idx][field] = value;
       saveDraft();
+    }
+
+    function formatDraftLoadField(planId, idx, inputEl) {
+      const formatted = formatLoadWithKg(inputEl.value);
+      inputEl.value = formatted;
+      updateEntryField(planId, idx, 'load', formatted);
     }
 
     function toggleExerciseDone(planId, idx) {
@@ -1080,7 +1113,7 @@
         return {
           name: ex.name,
           target: ex.target,
-          load: isCond ? '' : (e.load || '').trim(),
+          load: isCond ? '' : formatLoadWithKg(e.load),
           reps: (e.reps || '').trim(),
           note: (e.note || '').trim(),
           done: !!e.done
@@ -1237,7 +1270,7 @@
           ? `<input type="text" class="m-ex-reps" placeholder="Tempo / Reps / Detalhe" value="${escapeHtml(ex.reps)}">`
           : `
             <div class="log-fields" style="margin-bottom:6px;">
-              <input type="text" class="m-ex-load" placeholder="Carga" value="${escapeHtml(ex.load)}">
+              <input type="text" class="m-ex-load" placeholder="Carga (ex: 15)" value="${escapeHtml(ex.load)}" onblur="this.value=formatLoadWithKg(this.value)">
               <input type="text" class="m-ex-reps" placeholder="Reps / Séries" value="${escapeHtml(ex.reps)}">
             </div>
           `;
@@ -1293,7 +1326,7 @@
         const loadEl = card.querySelector('.m-ex-load');
         const repsEl = card.querySelector('.m-ex-reps');
         const noteEl = card.querySelector('.m-ex-note');
-        if (loadEl) sess.exercises[i].load = loadEl.value.trim();
+        if (loadEl) sess.exercises[i].load = formatLoadWithKg(loadEl.value);
         if (repsEl) sess.exercises[i].reps = repsEl.value.trim();
         if (noteEl) sess.exercises[i].note = noteEl.value.trim();
       });
@@ -1545,7 +1578,7 @@
       document.getElementById(id).addEventListener('input', saveDraft);
     });
 
-    // ==================== TIMER ====================
+    // ==================== TIMER & RODA MODAL ====================
     let mode = 'simple';
     let queue = [];
     let stepIndex = 0;
@@ -1555,7 +1588,7 @@
     let timerInterval = null;
     let wakeLock = null;
     let audioCtx = null;
-    const wheelControllers = new Map();
+    let activeWheelContext = null;
 
     const elBody = document.body;
     const elPhase = document.getElementById('phaseLabel');
@@ -1577,93 +1610,83 @@
     const inpCCycles = document.getElementById('cCyclesInput');
     const elExList = document.getElementById('exerciseList');
 
-    function mountDurationWheel(containerEl, initialSeconds, onChangeSeconds, compact = false) {
-      const itemHeight = 34;
-      const maxMin = 60;
-      const picker = document.createElement('div');
-      picker.className = `wheel-picker${compact ? ' compact' : ''}`;
-      picker.innerHTML = `
-        <div class="wheel-highlight"></div>
-        <div class="wheel-col" data-role="min"></div>
-        <div class="wheel-sep">:</div>
-        <div class="wheel-col" data-role="sec"></div>
-      `;
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = (sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
 
-      const minCol = picker.querySelector('[data-role="min"]');
-      const secCol = picker.querySelector('[data-role="sec"]');
-
-      for (let m = 0; m <= maxMin; m++) {
-        const div = document.createElement('div');
-        div.className = 'wheel-item';
-        div.textContent = String(m).padStart(2, '0');
-        minCol.appendChild(div);
+    function initWheelModalCols() {
+      const minCol = document.getElementById('wheelMinCol');
+      const secCol = document.getElementById('wheelSecCol');
+      minCol.innerHTML = '';
+      secCol.innerHTML = '';
+      for (let m = 0; m <= 60; m++) {
+        const d = document.createElement('div');
+        d.className = 'wheel-item';
+        d.textContent = String(m).padStart(2, '0');
+        minCol.appendChild(d);
       }
-
       for (let s = 0; s < 60; s++) {
-        const div = document.createElement('div');
-        div.className = 'wheel-item';
-        div.textContent = String(s).padStart(2, '0');
-        secCol.appendChild(div);
+        const d = document.createElement('div');
+        d.className = 'wheel-item';
+        d.textContent = String(s).padStart(2, '0');
+        secCol.appendChild(d);
+      }
+    }
+
+    function openWheelModal(title, hiddenInputId, btnId, minSeconds = 0, onApplyCustom = null) {
+      let currentSec = 0;
+      if (onApplyCustom) {
+        currentSec = minSeconds;
+      } else {
+        const el = document.getElementById(hiddenInputId);
+        currentSec = parseInt(el?.value, 10) || 0;
       }
 
-      containerEl.innerHTML = '';
-      containerEl.appendChild(picker);
+      activeWheelContext = { hiddenInputId, btnId, minSeconds: onApplyCustom ? 1 : minSeconds, onApplyCustom };
+      document.getElementById('wheelModalTitle').textContent = title;
+      document.getElementById('wheelModal').classList.add('open');
 
-      let scrollTimer = null;
-      let syncing = false;
-
-      const setSeconds = (totalSec, smooth = false) => {
-        const clamped = Math.max(0, Math.min(maxMin * 60 + 59, parseInt(totalSec, 10) || 0));
-        const mins = Math.floor(clamped / 60);
-        const secs = clamped % 60;
-        syncing = true;
-        minCol.scrollTo({ top: mins * itemHeight, behavior: smooth ? 'smooth' : 'auto' });
-        secCol.scrollTo({ top: secs * itemHeight, behavior: smooth ? 'smooth' : 'auto' });
-        setTimeout(() => { syncing = false; }, 120);
-      };
-
-      const readAndNotify = () => {
-        if (syncing) return;
-        const mins = Math.max(0, Math.min(maxMin, Math.round(minCol.scrollTop / itemHeight)));
-        const secs = Math.max(0, Math.min(59, Math.round(secCol.scrollTop / itemHeight)));
-        onChangeSeconds(mins * 60 + secs);
-      };
-
-      const handleScroll = () => {
-        if (syncing) return;
-        clearTimeout(scrollTimer);
-        scrollTimer = setTimeout(readAndNotify, 90);
-      };
-
-      minCol.addEventListener('scroll', handleScroll, { passive: true });
-      secCol.addEventListener('scroll', handleScroll, { passive: true });
-
-      setSeconds(initialSeconds, false);
-      return { setSeconds };
+      const minCol = document.getElementById('wheelMinCol');
+      const secCol = document.getElementById('wheelSecCol');
+      const itemH = 40;
+      minCol.scrollTop = Math.floor(currentSec / 60) * itemH;
+      secCol.scrollTop = (currentSec % 60) * itemH;
     }
 
-    function initStaticWheels() {
-      const bindings = [
-        ['prepWheel', inpPrep],
-        ['workWheel', inpWork],
-        ['restWheel', inpRest],
-        ['cPrepWheel', inpCPrep],
-        ['cRestWheel', inpCRest]
-      ];
+    function applyWheelModal() {
+      if (!activeWheelContext) return;
+      const itemH = 40;
+      const minCol = document.getElementById('wheelMinCol');
+      const secCol = document.getElementById('wheelSecCol');
+      const mins = Math.max(0, Math.min(60, Math.round(minCol.scrollTop / itemH)));
+      const secs = Math.max(0, Math.min(59, Math.round(secCol.scrollTop / itemH)));
+      const total = Math.max(activeWheelContext.minSeconds, mins * 60 + secs);
 
-      bindings.forEach(([id, inputEl]) => {
-        const host = document.getElementById(id);
-        const ctrl = mountDurationWheel(host, parseInt(inputEl.value, 10) || 0, (sec) => {
-          inputEl.value = sec;
-          resetTimer();
-        });
-        wheelControllers.set(id, ctrl);
-      });
+      if (activeWheelContext.onApplyCustom) {
+        activeWheelContext.onApplyCustom(total);
+      } else {
+        const inp = document.getElementById(activeWheelContext.hiddenInputId);
+        const btn = document.getElementById(activeWheelContext.btnId);
+        if (inp) inp.value = total;
+        if (btn) btn.textContent = formatTime(total);
+        resetTimer();
+      }
+      closeWheelModal();
     }
 
-    function syncStaticWheel(id, seconds) {
-      const ctrl = wheelControllers.get(id);
-      if (ctrl) ctrl.setSeconds(seconds, false);
+    function closeWheelModal() {
+      activeWheelContext = null;
+      document.getElementById('wheelModal').classList.remove('open');
+    }
+
+    function syncAllTimerButtons() {
+      document.getElementById('prepPickerBtn').textContent = formatTime(parseInt(inpPrep.value, 10) || 0);
+      document.getElementById('workPickerBtn').textContent = formatTime(parseInt(inpWork.value, 10) || 0);
+      document.getElementById('restPickerBtn').textContent = formatTime(parseInt(inpRest.value, 10) || 0);
+      document.getElementById('cPrepPickerBtn').textContent = formatTime(parseInt(inpCPrep.value, 10) || 0);
+      document.getElementById('cRestPickerBtn').textContent = formatTime(parseInt(inpCRest.value, 10) || 0);
     }
 
     function initAudio() {
@@ -1738,14 +1761,18 @@
       row.dataset.seconds = String(safeSec);
       row.innerHTML = `
         <input type="text" placeholder="Ex: Saco de boxe" value="${escapeHtml(name)}" oninput="resetTimer()">
-        <div class="ex-wheel-host"></div>
+        <button type="button" class="time-picker-btn ex-time-btn">${formatTime(safeSec)}</button>
         <button class="remove-btn" type="button" onclick="removeExerciseRow(this)">×</button>
       `;
-      const host = row.querySelector('.ex-wheel-host');
-      mountDurationWheel(host, safeSec, (sec) => {
-        row.dataset.seconds = String(Math.max(1, sec));
-        resetTimer();
-      }, true);
+      const btn = row.querySelector('.ex-time-btn');
+      btn.onclick = () => {
+        const cur = parseInt(row.dataset.seconds, 10) || safeSec;
+        openWheelModal(name || 'Exercício', '', '', cur, (newSec) => {
+          row.dataset.seconds = String(Math.max(1, newSec));
+          btn.textContent = formatTime(newSec);
+          resetTimer();
+        });
+      };
       elExList.appendChild(row);
       resetTimer();
     }
@@ -1769,8 +1796,7 @@
       inpCPrep.value = 5;
       inpCRest.value = 15;
       inpCCycles.value = 3;
-      syncStaticWheel('cPrepWheel', 5);
-      syncStaticWheel('cRestWheel', 15);
+      syncAllTimerButtons();
       elExList.innerHTML = '';
       addExerciseRow('Saco de Boxe', 40);
       addExerciseRow('Burpees', 30);
@@ -1812,12 +1838,6 @@
         }
       }
       return steps;
-    }
-
-    function formatTime(sec) {
-      const m = Math.floor(sec / 60).toString().padStart(2, '0');
-      const s = (sec % 60).toString().padStart(2, '0');
-      return `${m}:${s}`;
     }
 
     function getNextWorkLabel(fromIndex) {
@@ -1967,9 +1987,7 @@
       inpWork.value = work;
       inpRest.value = rest;
       inpRounds.value = rounds;
-      syncStaticWheel('prepWheel', prep);
-      syncStaticWheel('workWheel', work);
-      syncStaticWheel('restWheel', rest);
+      syncAllTimerButtons();
       resetTimer();
     }
 
@@ -2015,8 +2033,7 @@
         inpCPrep.value = item.prep;
         inpCRest.value = item.rest;
         inpCCycles.value = item.cycles;
-        syncStaticWheel('cPrepWheel', item.prep);
-        syncStaticWheel('cRestWheel', item.rest);
+        syncAllTimerButtons();
         elExList.innerHTML = '';
         item.exercises.forEach(ex => addExerciseRow(ex.name, ex.sec));
       } else {
@@ -2051,7 +2068,8 @@
       el.addEventListener('change', resetTimer);
     });
 
-    initStaticWheels();
+    initWheelModalCols();
+    syncAllTimerButtons();
     loadPlans();
     loadDraft();
     renderPlanSelector();
